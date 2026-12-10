@@ -8,9 +8,7 @@ Uses cachetools.TTLCache:
 Cache instances are module-level singletons — they persist for the
 lifetime of the FastAPI process and are shared across all requests.
 
-To invalidate manually (e.g. after a data update), call:
-    ranking_cache.clear()
-    song_dates_cache.clear()
+To invalidate manually (e.g. after a data update), call e.g. song_dates_cache.clear().
 """
 from cachetools import TTLCache
 import threading
@@ -18,10 +16,6 @@ import threading
 # 1-hour TTL — rankings update daily, song-date counts change only
 # when new songs are imported. Both are safe to cache for 1 hour.
 TTL = 3600
-
-# Rankings cache: key = (mode, sort_by, limit, song_type, vocaloid_only)
-# 50 distinct combos × ~10 KB each ≈ <1 MB
-ranking_cache: TTLCache = TTLCache(maxsize=50, ttl=TTL)
 
 # Custom ranking cache: key = (limit, song_type, vocaloid_only, date_start, date_end, views_min, views_max, artist_ids, artist_exclusive, sort_by)
 # Trending page always calls with fixed params, so this avoids repeated full-table scans.

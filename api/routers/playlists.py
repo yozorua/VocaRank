@@ -1,10 +1,9 @@
-import json
 import os
 import time
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session, selectinload
@@ -12,7 +11,6 @@ import jwt
 
 from ..database import get_db
 from .. import models, schemas
-from vocarank import config
 from .auth import get_current_user_from_token, JWT_SECRET, ALGORITHM
 from ..utils import SYNTH_TYPES
 
@@ -40,7 +38,6 @@ STATIC_DIR = os.path.join(os.path.dirname(__file__), "../static")
 COVER_DIR  = os.path.join(STATIC_DIR, "playlist_covers")
 os.makedirs(COVER_DIR, exist_ok=True)
 
-API_BASE = config.API_BASE_URL  # e.g. https://vocarank.live/api
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -52,30 +49,6 @@ def _primary_pv_fields(song: models.Song):
     nico_thumb = next((pv.thumb_url for pv in song.pvs
                        if pv.service == "NicoNicoDouga" and pv.pv_id == nico_id), None) if nico_id else None
     return song.primary_youtube_id, nico_id, nico_thumb
-
-def _artist_string(song: models.Song) -> str:
-    return " · ".join(
-        a.name_default or a.name_english or ""
-        for a in song.artists
-        if a.artist_type not in (*SYNTH_TYPES, "CoverArtist", "Animator")
-    ) or "Unknown"
-
-def _songwriter_string(song: models.Song) -> str:
-    """Producers/composers separated by · for display (same as artist_string but dot-separated)."""
-    names = [
-        a.name_default or a.name_english or ""
-        for a in song.artists
-        if a.artist_type not in (*SYNTH_TYPES, "CoverArtist", "Animator")
-    ]
-    return " · ".join(names) or "Unknown"
-
-def _vocalist_string(song: models.Song) -> Optional[str]:
-    names = [
-        a.name_default or a.name_english or ""
-        for a in song.artists
-        if a.artist_type in SYNTH_TYPES
-    ]
-    return " · ".join(names) if names else None
 
 def _build_song_out(ps: models.PlaylistSong) -> schemas.PlaylistSongOut:
     song = ps.song
@@ -164,11 +137,6 @@ def _build_playlist_out(
         ),
         songs=songs_out,
     )
-
-def _optional_user(token: str = Depends(lambda: None), db: Session = Depends(get_db)):
-    """Returns user if bearer token present, None otherwise."""
-    return None  # public endpoints override via separate dep
-
 
 def _detail_opts():
     """Full eager-load for single-playlist endpoints (detail, mutations)."""

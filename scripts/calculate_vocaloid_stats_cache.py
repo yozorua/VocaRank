@@ -1,16 +1,11 @@
-import os
-import sys
 import json
 import datetime
 import pytz
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-# Allow running from root dir
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-from api.database import SessionLocal, engine
-from api.models import Base, StatisticCache
+from api.database import SessionLocal
+from api.models import StatisticCache
 from .core import log_message
 
 
@@ -176,9 +171,6 @@ def save_statistic_cache(db: Session, cache_key: str, data: list):
 # ──────────────────────────────────────────────
 
 def calculate_all():
-    log_message("INFO", "Ensuring DB tables exist...")
-    Base.metadata.create_all(bind=engine)
-
     db = SessionLocal()
     log_message("INFO", "Starting vocaloid statistics aggregation...")
 

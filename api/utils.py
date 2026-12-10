@@ -1,10 +1,9 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from typing import List, Dict, Optional
-import json
 
 
-from vocarank.synth import SYNTH_TYPES, RANKING_SYNTH_TYPES  # noqa: F401 (re-exported)
+from vocarank.synth import SYNTH_TYPES, RANKING_SYNTH_TYPES  # noqa: F401 (re-exported to the routers)
 
 def niconico_thumbs(db: Session, songs) -> Dict[int, Optional[str]]:
     """{song_id: thumb_url} of each song's primary NicoNico PV, from song_pvs.

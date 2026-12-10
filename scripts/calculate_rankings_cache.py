@@ -1,21 +1,14 @@
-import os
-import sys
 import datetime
 import json
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 import pytz
 
-# Allow running from root dir
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-from api.database import SessionLocal, engine
-from api.models import Base, RankingCache
+from api.database import SessionLocal
+from api.models import RankingCache
 from vocarank.rankings import gain_ranking, total_ranking
-import api.schemas as schemas
 from .core import log_message
 
-# One implementation for the API and this job (vocarank/rankings.py).
+# The ranking queries live in vocarank/rankings.py (shared with the API).
 get_gain_ranking = gain_ranking
 get_total_ranking = total_ranking
 
@@ -35,9 +28,6 @@ def save_cache(db: Session, key_tuple: tuple, data: list):
     db.commit()
 
 def calculate_all():
-    log_message("INFO", "Creating tables if missing...")
-    Base.metadata.create_all(bind=engine)
-    
     db = SessionLocal()
     log_message("INFO", "Starting background ranking aggregation...")
     

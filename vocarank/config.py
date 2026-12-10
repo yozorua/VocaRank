@@ -22,6 +22,9 @@ def _list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
+# How VocaRank identifies itself to every external service (VocaDB, NicoNico, the dump host).
+USER_AGENT = _str("USER_AGENT", "VocaRank/2.0 (+https://vocarank.live)")
+
 # Database
 DATABASE_URL = _str("DATABASE_URL", "postgresql://vocarank:password@localhost/vocarank")
 # Disposable database for migration tests; defaults to DATABASE_URL with the
@@ -48,7 +51,7 @@ YOUTUBE_KEYS_POPULAR = _list("YOUTUBE_KEYS_POPULAR") or _list("YOUTUBE_KEY_POPUL
 # off, the client refuses to send any request.
 VOCADB_API_ENABLED = _str("VOCADB_API_ENABLED", "false").lower() in ("1", "true", "yes")
 VOCADB_API_BASE = _str("VOCADB_API_BASE", "https://vocadb.net/api")
-VOCADB_USER_AGENT = _str("VOCADB_USER_AGENT", "VocaRank/2.0 (+https://vocarank.live)")
+VOCADB_USER_AGENT = _str("VOCADB_USER_AGENT", USER_AGENT)
 VOCADB_MIN_INTERVAL_S = float(_str("VOCADB_MIN_INTERVAL_S", "1.0"))   # at most one request per second
 VOCADB_DAILY_BUDGET = int(_str("VOCADB_DAILY_BUDGET", "0"))           # requests per UTC day; 0 = no limit
                                                                      # (counted either way, in sync_state)

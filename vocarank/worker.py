@@ -12,7 +12,6 @@ import argparse
 import signal
 import sys
 import threading
-import time
 from datetime import datetime, timedelta
 
 import psycopg2

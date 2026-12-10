@@ -14,7 +14,7 @@ import signal
 import subprocess
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime
 
 import psycopg2
 

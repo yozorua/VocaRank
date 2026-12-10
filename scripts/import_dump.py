@@ -20,7 +20,7 @@ Usage (from repo root):
   python3 -m scripts.import_dump --dry-run            # report what would change, write nothing
   python3 -m scripts.import_dump                      # import the local dump
   python3 -m scripts.import_dump --download           # download if changed, then import
-  python3 -m scripts.import_dump --download --only-if-new   # cron mode: skip import if dump unchanged
+  python3 -m scripts.import_dump --download --only-if-new   # scheduled use: skip the import if the dump is unchanged
 """
 import argparse
 import collections
@@ -29,12 +29,13 @@ import json
 import os
 import sys
 import zipfile
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import requests
 from psycopg2.extras import execute_values
 
 from .core import get_db_connection, log_message, get_utc_now_iso
+from vocarank import config
 from vocarank.catalog import refresh_synth_vocalist_flags
 from vocarank.pvs import select_primary, write_song_pvs
 
@@ -42,7 +43,7 @@ DUMP_URL = "https://vocaloid.eu/vocadb/dump.zip"
 DUMP_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '../database/vocadb_dump'))
 DUMP_PATH = os.path.join(DUMP_DIR, 'dump.zip')
 META_PATH = os.path.join(DUMP_DIR, 'dump.meta.json')
-USER_AGENT = "VocaRank/2.0 (+https://vocarank.live)"
+USER_AGENT = config.USER_AGENT
 
 # Abort flagging if more than this share of DB songs is missing from the dump:
 # that would point to a truncated or broken dump, not real deletions.
@@ -216,33 +217,9 @@ class Importer:
             self.examples[key].append(example)
 
     def ensure_schema(self):
-        self.cur.execute("""
-            SELECT 1 FROM information_schema.columns
-            WHERE table_name = 'songs' AND column_name = 'removed_from_vocadb_at'
-        """)
-        self.has_removed_col = self.cur.fetchone() is not None
-        if not self.has_removed_col and not self.dry_run:
-            # ALTER TABLE needs an exclusive lock. While it waits, every website query on songs
-            # queues behind it, and fetch_views holds long transactions. So never wait long:
-            # give up after a few seconds and retry later.
-            import time
-            for attempt in range(1, 61):
-                try:
-                    self.cur.execute("SET lock_timeout = '3s'")
-                    self.cur.execute("ALTER TABLE songs ADD COLUMN IF NOT EXISTS removed_from_vocadb_at TEXT")
-                    self.cur.execute("RESET lock_timeout")
-                    self.conn.commit()
-                    break
-                except Exception as e:
-                    self.conn.rollback()
-                    if 'lock timeout' not in str(e):
-                        raise
-                    log_message("WARNING", f"songs table busy, retrying ALTER TABLE in 30s (attempt {attempt}/60)")
-                    time.sleep(30)
-            else:
-                raise RuntimeError("Could not get a lock on songs to add removed_from_vocadb_at; try again later")
-            self.has_removed_col = True
-            log_message("INFO", "Added column songs.removed_from_vocadb_at")
+        # songs.removed_from_vocadb_at is part of the schema (Alembic baseline 0001); it used to be
+        # added here on the first import.
+        self.has_removed_col = True
 
     # ---- artists ----------------------------------------------------------
 
@@ -349,11 +326,10 @@ class Importer:
         """Insert or update songs given as song_from_dump() records (from the dump or the API).
         pv_mode 'append': add PVs not stored yet (the dump has Original PVs only);
         'replace': VocaDB's PV list is complete (API), see merge_pvs."""
-        removed_col = "removed_from_vocadb_at" if self.has_removed_col else "NULL"
         ids = [r['id'] for r in records]
-        self.cur.execute(f"""
+        self.cur.execute("""
             SELECT id, name_english, name_japanese, name_romaji, song_type, length_seconds, artist_ids,
-                   publish_date, original_song_id, pv_data, tag_ids, {removed_col}, excluded_manually
+                   publish_date, original_song_id, pv_data, tag_ids, removed_from_vocadb_at, excluded_manually
             FROM songs WHERE id = ANY(%s)
         """, (ids,))
         existing = {row[0]: row for row in self.cur.fetchall()}

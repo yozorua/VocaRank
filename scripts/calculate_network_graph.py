@@ -1,19 +1,13 @@
 import json
-import psycopg2
 import datetime
 import networkx as nx
-import os
-import sys
 
-# Add parent dir to path so we can import from core if needed
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import scripts.core as core
 
 def calculate_network_graph():
     core.log_message("INFO", "Starting Network Graph (PageRank) calculation...")
     
     conn = core.get_db_connection()
-    core.setup_database_schema(conn) # Ensure system_cache exists
     
     cursor = conn.cursor()
     
@@ -138,7 +132,6 @@ def calculate_vocalist_network_graph(producer_links_rows):
     core.log_message("INFO", "Starting Vocalist Network Graph (PageRank) calculation...")
     
     conn = core.get_db_connection()
-    core.setup_database_schema(conn)
     cursor = conn.cursor()
     
     synth_types_sql = "('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'AIVOICE', 'VOICEVOX', 'NewType', 'Voiceroid', 'ACEVirtualSinger')"
@@ -215,7 +208,6 @@ def calculate_vocalist_network_graph(producer_links_rows):
     # mathematical graph (120,000+ links). Because we upgraded the frontend to vanilla `force-graph` and 
     # patched the explicit browser DOM dimensions, we can safely scale up our rendering density to 10,000 links!
     links.sort(key=lambda x: x["value"], reverse=True)
-    # links = links[:10000]
             
     # 4. Calculate NetworkX PageRank
     core.log_message("INFO", f"Building NetworkX Graph with {len(nodes)} nodes and {len(links)} links...")

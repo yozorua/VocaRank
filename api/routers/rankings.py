@@ -1,14 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..database import get_db
 from .. import schemas
-from ..utils import SYNTH_TYPES, RANKING_SYNTH_TYPES, niconico_thumbs, get_artists_for_songs
+from ..utils import RANKING_SYNTH_TYPES, niconico_thumbs, get_artists_for_songs
 from vocarank.rankings import gain_ranking, total_ranking
 from ..models import RankingCache
 from ..cache import custom_ranking_cache, cache_lock
-from typing import List, Optional, Dict
-import datetime
+from typing import List, Optional
 import json
 
 router = APIRouter(
@@ -133,7 +132,7 @@ def get_custom_ranking(
     }
     order_clause = sort_map.get(sort_by, "(s.youtube_views + s.niconico_views) DESC")
     
-    query_str = f"""
+    query_str = """
         SELECT 
             s.id,
             s.name_english, s.name_japanese, s.name_romaji,

@@ -1,4 +1,3 @@
-import os
 import time
 import json
 import re
@@ -47,11 +46,11 @@ def _redact(url: str) -> str:
 RETRY_DELAYS_S = (2, 5)   # transient errors (timeouts, connection resets, SSL EOF, HTTP 5xx/429) are retried
 
 
-def make_request(url: str, headers: Dict[str, str] = {}, data: bytes = None) -> Dict[str, Any]:
+def make_request(url: str, headers: Optional[Dict[str, str]] = None, data: bytes = None) -> Dict[str, Any]:
     """GET/POST and parse JSON. Returns None on failure; raises YouTubeQuotaExceeded on 403.
     A transient failure is retried (RETRY_DELAYS_S) so it no longer drops a whole batch of 50."""
     for attempt in range(len(RETRY_DELAYS_S) + 1):
-        req = urllib.request.Request(url, headers=headers, data=data)
+        req = urllib.request.Request(url, headers=headers or {}, data=data)
         transient = False
         try:
             # Timeout matters: a hung request once kept a run (and its DB transaction) alive for 2 months.

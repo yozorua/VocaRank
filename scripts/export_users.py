@@ -2,8 +2,6 @@
 """Export registered users to a text file."""
 
 import argparse
-import os
-import sys
 from datetime import datetime
 from scripts.core import get_db_connection
 

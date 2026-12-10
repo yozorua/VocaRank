@@ -12,14 +12,6 @@ from .official_lives import get_admin_user
 router = APIRouter(redirect_slashes=False)
 
 
-def _optional_user(
-    authorization: Optional[str] = None,
-    db: Session = Depends(get_db),
-) -> Optional[models.User]:
-    """Returns the current user if a valid token is present, else None."""
-    return None
-
-
 def _ts(dt: datetime) -> str:
     return dt.isoformat() if dt else ""
 

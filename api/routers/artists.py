@@ -63,7 +63,6 @@ def search_artists(
             id=row[0],
             artist_type=row[1],
             name_default=row[2],
-            # name_default_lang=row[3], # Schema doesn't use this yet but model does
             name_english=row[4],
             name_japanese=row[5],
             name_romaji=row[6],
@@ -110,12 +109,12 @@ def get_artist_graph(db: Session = Depends(get_db)):
         if "network" in graph_cache:
             return graph_cache["network"]
             
-    # Try Database Persistent Cache (SQLite)
+    # Try the persistent cache (system_cache table)
     sql = "SELECT json_data FROM system_cache WHERE key_name = 'network_graph'"
     row = db.execute(text(sql)).fetchone()
     
     if not row or not row[0]:
-        # If the crontab script hasn't run yet, return an empty graph
+        # If the network-graph job hasn't run yet, return an empty graph
         return {"nodes": [], "links": []}
         
     try:
@@ -144,7 +143,7 @@ def get_vocalist_graph(db: Session = Depends(get_db)):
         if "vocalist_network" in graph_cache:
             return graph_cache["vocalist_network"]
             
-    # Try Database Persistent Cache (SQLite)
+    # Try the persistent cache (system_cache table)
     sql = "SELECT json_data FROM system_cache WHERE key_name = 'vocalist_network_graph'"
     row = db.execute(text(sql)).fetchone()
     

@@ -34,7 +34,7 @@ def gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, vocaloi
     elif sort_by == 'total':
         order_clause = "total_views DESC"
     
-    query_str = f"""
+    query_str = """
         SELECT 
             s.id,
             s.name_english, s.name_japanese, s.name_romaji,
@@ -138,7 +138,7 @@ def total_ranking(db: Session, limit: int, song_type: str, vocaloid_only: bool, 
     elif sort_by == 'niconico':
         order_clause = "s.niconico_views DESC"
     
-    query_str = f"""
+    query_str = """
         SELECT 
             s.id, s.name_english, s.name_japanese, s.name_romaji,
             (s.youtube_views + s.niconico_views) as total_views,

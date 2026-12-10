@@ -1,5 +1,5 @@
 from pydantic import BaseModel, validator
-from typing import List, Optional, Any
+from typing import List, Optional
 
 class IntroductionEditorOut(BaseModel):
     id: int
@@ -102,15 +102,6 @@ class SongDetail(SongBase):
     introduction_editor: Optional[IntroductionEditorOut] = None
     introduction_updated_at: Optional[str] = None
 
-    @validator('youtube_history', 'niconico_history', pre=True)
-    def parse_history(cls, v):
-        if isinstance(v, str):
-            try:
-                import json
-                return json.loads(v)
-            except ValueError:
-                return []
-        return v
 
 
 # --- Ranking Schemas ---
@@ -246,9 +237,6 @@ class SongCommentBase(BaseModel):
 class SongCommentCreate(SongCommentBase):
     pass
 
-class SongCommentUpdate(SongCommentBase):
-    pass
-
 class CommentUser(BaseModel):
     id: int
     name: Optional[str] = None
@@ -296,18 +284,6 @@ class OfficialLiveUpdate(BaseModel):
 
 
 # --- About / Founder Schemas ---
-class FounderOut(BaseModel):
-    id: int
-    name: Optional[str] = None
-    picture_url: Optional[str] = None
-    contact_email: Optional[str] = None
-    social_x: Optional[str] = None
-    social_instagram: Optional[str] = None
-    social_facebook: Optional[str] = None
-    social_discord: Optional[str] = None
-    about_title: Optional[str] = None
-    paypal_url: Optional[str] = None
-
 class FounderUpdate(BaseModel):
     contact_email: Optional[str] = None
     social_x: Optional[str] = None
@@ -319,14 +295,6 @@ class FounderUpdate(BaseModel):
 
 
 # --- Contributor Schemas ---
-class ContributorOut(BaseModel):
-    id: int
-    user_id: int
-    name: Optional[str] = None
-    picture_url: Optional[str] = None
-    role: Optional[str] = None
-    display_order: int
-
 class ContributorCreate(BaseModel):
     user_id: int
     role: Optional[str] = None

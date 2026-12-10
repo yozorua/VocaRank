@@ -17,7 +17,7 @@ list in 'replace' mode: the API lists all of a song's PVs, reprints included.
 import argparse
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from scripts.core import get_db_connection, log_message
 from scripts.import_dump import Importer, artist_from_dump, song_from_dump
