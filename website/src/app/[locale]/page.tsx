@@ -8,6 +8,8 @@ import ThumbnailImage from '@/components/ThumbnailImage';
 import PodiumScroll from '@/components/PodiumScroll';
 import PageViewTracker from '@/components/PageViewTracker';
 import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { getSongTitle } from '@/lib/format';
+import type { SongRow } from '@/types';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -68,19 +70,6 @@ async function getDailyTopPicks(count = 12) {
 }
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
-type SongRow = {
-  id: number;
-  name_japanese: string | null;
-  name_english: string | null;
-  name_romaji: string | null;
-  artist_string: string;
-  increment_total: number;
-  increment_niconico?: number;
-  niconico_thumb_url?: string | null;
-  youtube_id?: string | null;
-  artists?: { name: string; artist_type?: string }[] | null;
-};
-
 // ─── Medal colors ──────────────────────────────────────────────────────────────
 const MEDAL: Record<number, string> = {
   1: '#D4AF37',  // gold
@@ -289,9 +278,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
                 {(topPicks as SongRow[]).map((song, idx) => {
-                  const title = (locale === 'ja' || locale === 'zh-TW')
-                    ? (song.name_japanese || song.name_romaji || song.name_english || '—')
-                    : (song.name_english || song.name_romaji || song.name_japanese || '—');
+                  const title = getSongTitle(song, locale) || '—';
                   return (
                     <Link
                       key={song.id}

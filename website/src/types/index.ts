@@ -80,3 +80,61 @@ export interface OfficialLive {
     created_at: string | null;
     playlist_count: number;
 }
+
+/** A ranking row as the home page and its podium show it. */
+export interface SongRow {
+    id: number;
+    name_japanese: string | null;
+    name_english: string | null;
+    name_romaji: string | null;
+    artist_string: string;
+    increment_total: number;
+    increment_niconico?: number;
+    niconico_thumb_url?: string | null;
+    youtube_id?: string | null;
+    artists?: { name: string; artist_type?: string }[] | null;
+}
+
+/** A song search result in the playlist editors (from /songs/search). */
+export type SongSearchResult = Pick<SongRanking,
+    'id' | 'name_english' | 'name_japanese' | 'name_romaji' | 'artist_string' | 'song_type' | 'youtube_id' | 'niconico_thumb_url'>;
+
+/** The songs a playlist card or mosaic cover shows. */
+export interface PlaylistSongTile {
+    song_id: number;
+    youtube_id?: string | null;
+    niconico_thumb_url?: string | null;
+    name_english?: string | null;
+    name_japanese?: string | null;
+}
+
+/** A playlist as the playlist lists and cards show it. */
+export interface PlaylistSummary {
+    id: number;
+    title: string;
+    description?: string | null;
+    cover_url?: string | null;
+    is_public: number;
+    song_count: number;
+    total_duration_seconds?: number | null;
+    favorite_count: number;
+    songs: PlaylistSongTile[];
+    owner?: { id: number; name?: string | null };
+    live_id?: number | null;
+}
+
+/** A song in a playlist's own page. */
+export interface PlaylistSong {
+    song_id: number;
+    position: number;
+    name_english?: string | null;
+    name_japanese?: string | null;
+    name_romaji?: string | null;
+    youtube_id?: string | null;
+    niconico_id?: string | null;
+    niconico_thumb_url?: string | null;
+    artist_string?: string | null;
+    songwriter_string?: string | null;
+    vocalist_string?: string | null;
+    song_type?: string | null;
+}

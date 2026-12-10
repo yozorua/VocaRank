@@ -52,10 +52,12 @@
     "sort_youtube": "YouTube",
     "sort_niconico": "ニコニコ",
     "show_more": "もっと見る",
-    "no_data_title": "ランキング集計中...",
-    "no_data_desc": "現在この期間のデータを収集中です。後でもう一度チェックしてください！",
+    "no_data_title": "{period, select, weekly {週間} other {月間}}統計を集計中",
+    "no_data_desc": "毎日の再生数スナップショットを収集中です。増加数を正確に計算できるだけのデータがそろい次第、{period, select, weekly {週間} other {月間}}ランキングを公開します。",
     "no_custom_title": "検索結果がありません",
-    "no_custom_desc": "現在の条件に一致する曲は見つかりませんでした。"
+    "no_custom_desc": "現在の条件に一致する曲は見つかりませんでした。",
+    "check_back_soon": "近日公開",
+    "unknown": "不明"
   },
   "ViewHistoryChart": {
     "title": "再生履歴",
@@ -85,7 +87,8 @@
     "label_sort_by": "並び順",
     "sort_total": "合計再生数",
     "sort_niconico": "ニコニコ",
-    "filter_artist_exclusive": "専用（これらのアーティストのみ）"
+    "filter_artist_exclusive": "専用（これらのアーティストのみ）",
+    "no_artists_found": "アーティストが見つかりません。"
   },
   "RankingPage": {
     "title": "楽曲ランキング",
@@ -100,7 +103,9 @@
     "sort_niconico": "ニコニコランキング",
     "ranking_method_hint": "日間・週間・月間ランキングは、選択した期間の再生数増加数をもとに算出されます。曲種がOriginal・Remaster・Remixであり、かつ以下の音声合成エンジンを使用している楽曲のみが対象です：VOCALOID、UTAU、Synthesizer V、CeVIO、VoiSona、NEUTRINO、AIVOICE、VOICEVOX、VOICEROID、NewType、ACEVirtualSinger。",
     "unstable_hint": "週間・月間ランキングの数値が不正確な場合があります — 最近 PV の並び順ルールを変更しました。データは時間をかけて安定します。",
-    "custom_apply_prompt": "上のフィルターを設定して適用ボタンを押してください"
+    "custom_apply_prompt": "上のフィルターを設定して適用ボタンを押してください",
+    "load_error_title": "ランキングを読み込めませんでした",
+    "load_error_desc": "ランキングデータの取得中に問題が発生しました。もう一度お試しください。"
   },
   "SongDetail": {
     "total_views": "総再生数",
@@ -131,7 +136,8 @@
     "time_yesterday": "昨日",
     "time_days_ago": "{count}日前",
     "meta_title": "急上昇中 — VocaRank",
-    "meta_description": "直近14日間に公開された話題のボカロ新曲をランキングで発見しよう。"
+    "meta_description": "直近14日間に公開された話題のボカロ新曲をランキングで発見しよう。",
+    "load_error": "読み込みに失敗しました"
   },
   "Navbar": {
     "ranking": "ランキング",
@@ -146,7 +152,9 @@
     "statistics_vocalist_network": "歌声合成ソフトのネットワーク",
     "statistics_vocaloid": "ボーカロイドの統計",
     "playlist": "プレイリスト",
-    "about": "概要"
+    "about": "概要",
+    "close_menu": "メニューを閉じる",
+    "toggle_menu": "メニューを開閉"
   },
   "SearchPage": {
     "title": "検索",
@@ -182,7 +190,8 @@
     "filter_apply": "フィルターを適用",
     "filter_reset": "リセット",
     "filter_active": "{count}件のフィルター適用中",
-    "filters_applied": "フィルター適用"
+    "filters_applied": "フィルター適用",
+    "clear": "クリア"
   },
   "ArtistPage": {
     "top_songs": "人気曲",
@@ -232,7 +241,8 @@
     "save": "変更を保存",
     "saving": "保存中...",
     "save_success": "プロフィールを更新しました！",
-    "save_error": "プロフィールの更新に失敗しました。"
+    "save_error": "プロフィールの更新に失敗しました。",
+    "close": "閉じる"
   },
   "NotFound": {
     "title": "ページが見つかりません",
@@ -319,7 +329,8 @@
     "loop_song": "ループ：シングル",
     "shuffle_on": "シャッフル：オン",
     "shuffle_off": "シャッフル：オフ",
-    "tap_to_play": "動画をタップして再生"
+    "tap_to_play": "動画をタップして再生",
+    "remove_from_queue": "キューから削除"
   },
   "Playlist": {
     "title": "プレイリスト",
@@ -391,7 +402,8 @@
     "live_save_error": "保存に失敗しました。",
     "live_cover_removed": "カバーが削除されます",
     "live_delete_confirm": "「{name}」を削除しますか？すべてのプレイリスト割り当てが解除されます。",
-    "show_more": "もっと見る"
+    "show_more": "もっと見る",
+    "remove_from_playlist": "プレイリストから削除"
   },
   "Footer": {
     "footer_source": "楽曲・アーティストデータは <vocadb>VocaDB</vocadb> の提供によるものです。再生数は YouTube と ニコニコ から収集しています。",
@@ -474,7 +486,8 @@
     "donation_button": "PayPal",
     "donation_no_link_admin": "PayPalリンクが設定されていません。「開発者と貢献者」セクションを編集して追加してください。",
     "donation_link_hint": "寄付リンク — 空欄にすると寄付セクションが非表示になります。",
-    "navbar": "概要"
+    "navbar": "概要",
+    "contrib_save_error": "貢献者を保存できませんでした"
   },
   "Introduction": {
     "title": "紹介",
@@ -487,6 +500,7 @@
     "auto_translate": "繁体字中国語から自動翻訳",
     "translating": "翻訳中...",
     "save": "保存",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "save_error": "保存に失敗しました。もう一度お試しください。"
   }
 }

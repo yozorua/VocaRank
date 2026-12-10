@@ -297,7 +297,7 @@ export default function AboutClient({ founder: initialFounder, initialAnnounceme
             }
             setContribForm(null); setEditingContrib(null);
         } catch (e: any) {
-            setContribError(e?.info?.detail ?? 'Failed to save contributor');
+            setContribError(e?.info?.detail ?? t('contrib_save_error'));
         } finally { setContribSaving(false); }
     };
 

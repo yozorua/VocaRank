@@ -6,6 +6,8 @@ import type { Metadata } from 'next';
 import CommentsSection from '@/components/song/CommentsSection';
 import IntroductionSection from '@/components/IntroductionSection';
 import ViewHistoryChart from '@/components/ViewHistoryChart';
+import { getSongTitle } from '@/lib/format';
+import { thumbnailCandidates } from '@/lib/media';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vocarank.live';
 const LOCALES = ['en', 'zh-TW', 'ja', 'ar'];
@@ -18,13 +20,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     if (isNaN(songId)) return {};
     try {
         const song = await getSong(songId);
-        const title = (locale === 'ja' || locale === 'zh-TW')
-            ? (song.name_japanese || song.name_english || song.name_romaji || 'Song')
-            : (song.name_english || song.name_romaji || song.name_japanese || 'Song');
+        const title = getSongTitle(song, locale) || 'Song';
         const description = song.artist_string ? `${title} by ${song.artist_string}` : title;
-        const thumb = song.youtube_id
-            ? `https://img.youtube.com/vi/${song.youtube_id}/hqdefault.jpg`
-            : (song.niconico_thumb_url ?? undefined);
+        const thumb = thumbnailCandidates({ youtubeId: song.youtube_id, niconicoThumb: song.niconico_thumb_url })[0];
         return {
             title,
             description,

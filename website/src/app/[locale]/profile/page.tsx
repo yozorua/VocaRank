@@ -8,6 +8,7 @@ import Image from "next/image";
 import { fetcher, API_BASE_URL } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 import Cropper from "react-easy-crop";
+import { cropImage } from '@/lib/imageCrop';
 
 interface UserProfile {
     id: number;
@@ -168,44 +169,12 @@ export default function ProfilePage() {
         }
     };
 
-    const getCroppedImg = async (imageSrc: string, pixelCrop: any) => {
-        const image = new window.Image();
-        image.src = imageSrc;
-        await new Promise((resolve) => (image.onload = resolve));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext("2d");
-
-        if (!ctx) return null;
-
-        ctx.drawImage(
-            image,
-            pixelCrop.x,
-            pixelCrop.y,
-            pixelCrop.width,
-            pixelCrop.height,
-            0,
-            0,
-            256,
-            256
-        );
-
-        return new Promise<Blob>((resolve, reject) => {
-            canvas.toBlob((file) => {
-                if (file) resolve(file);
-                else reject(new Error('Canvas is empty'));
-            }, 'image/jpeg', 0.95);
-        });
-    };
-
     const handleAvatarUpload = async () => {
         if (!imageSrc || !croppedAreaPixels) return;
         setIsUploading(true);
 
         try {
-            const blob = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const blob = await cropImage(imageSrc, croppedAreaPixels, 256, 256);
             if (!blob) throw new Error("Failed to crop");
 
             const formData = new FormData();
@@ -267,7 +236,7 @@ export default function ProfilePage() {
                         <button
                             onClick={() => setAvatarModalOpen(false)}
                             className="absolute top-4 right-4 text-[var(--text-secondary)] hover:text-white transition-colors text-lg leading-none"
-                            aria-label="Close"
+                            aria-label={t('close')}
                         >
                             ✕
                         </button>

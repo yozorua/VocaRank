@@ -48,10 +48,12 @@
     "sort_youtube": "YouTube",
     "sort_niconico": "Niconico",
     "show_more": "Mostrar más",
-    "no_data_title": "Calculando ranking...",
-    "no_data_desc": "Actualmente estamos recopilando datos para este período. ¡Por favor, vuelva más tarde!",
+    "no_data_title": "Estadísticas {period, select, weekly {semanales} other {mensuales}} en progreso",
+    "no_data_desc": "Seguimos recopilando instantáneas diarias de reproducciones. Las clasificaciones {period, select, weekly {semanales} other {mensuales}} estarán disponibles cuando tengamos suficientes datos para calcular el crecimiento con precisión.",
     "no_custom_title": "No se encontraron resultados",
-    "no_custom_desc": "Ninguna canción coincide con tus parámetros de filtro personalizados. Intenta ampliar tu búsqueda."
+    "no_custom_desc": "Ninguna canción coincide con tus parámetros de filtro personalizados. Intenta ampliar tu búsqueda.",
+    "check_back_soon": "Vuelve pronto",
+    "unknown": "Desconocido"
   },
   "ViewHistoryChart": {
     "title": "Historial de vistas",
@@ -81,7 +83,8 @@
     "label_sort_by": "Ordenar por",
     "sort_total": "Vistas totales",
     "sort_niconico": "NicoNico",
-    "filter_artist_exclusive": "Exclusivo (solo estos artistas/vocalistas)"
+    "filter_artist_exclusive": "Exclusivo (solo estos artistas/vocalistas)",
+    "no_artists_found": "No se encontraron artistas."
   },
   "RankingPage": {
     "title": "Rankings de canciones",
@@ -96,7 +99,9 @@
     "sort_niconico": "Ranking Niconico",
     "ranking_method_hint": "Los rankings diario, semanal y mensual se basan en el aumento de vistas durante el período seleccionado. Solo se cuentan canciones de tipo Original, Remaster y Remix, y deben usar un sintetizador de voz: VOCALOID, UTAU, Synthesizer V, CeVIO, VoiSona, NEUTRINO, AIVOICE, VOICEVOX, VOICEROID, NewType, ACEVirtualSinger.",
     "unstable_hint": "Las cifras semanales y mensuales pueden ser inexactas — recientemente ajustamos las reglas de ranking de PV. Los datos se estabilizarán con el tiempo.",
-    "custom_apply_prompt": "Configura los filtros arriba y haz clic en Aplicar"
+    "custom_apply_prompt": "Configura los filtros arriba y haz clic en Aplicar",
+    "load_error_title": "No se pudieron cargar las clasificaciones",
+    "load_error_desc": "Algo salió mal al obtener los datos de la clasificación. Inténtalo de nuevo."
   },
   "SongDetail": {
     "total_views": "Vistas totales",
@@ -127,7 +132,8 @@
     "time_yesterday": "Ayer",
     "time_days_ago": "Hace {count}d",
     "meta_title": "Tendencias — VocaRank",
-    "meta_description": "Descubre las nuevas canciones de Vocaloid más populares de los últimos 14 días, clasificadas por vistas."
+    "meta_description": "Descubre las nuevas canciones de Vocaloid más populares de los últimos 14 días, clasificadas por vistas.",
+    "load_error": "Error al cargar"
   },
   "Navbar": {
     "ranking": "Ranking",
@@ -142,7 +148,9 @@
     "statistics_vocalist_network": "Red de sintetizadores",
     "statistics_vocaloid": "Estadísticas de Vocaloid",
     "playlist": "Lista de reproducción",
-    "about": "Info"
+    "about": "Info",
+    "close_menu": "Cerrar menú",
+    "toggle_menu": "Abrir o cerrar el menú"
   },
   "SearchPage": {
     "title": "Búsqueda",
@@ -178,7 +186,8 @@
     "filter_apply": "Aplicar filtros",
     "filter_reset": "Restablecer",
     "filter_active": "{count} filtro(s) activo(s)",
-    "filters_applied": "Filtrado"
+    "filters_applied": "Filtrado",
+    "clear": "Borrar"
   },
   "ArtistPage": {
     "top_songs": "Canciones destacadas",
@@ -228,7 +237,8 @@
     "save": "Guardar cambios",
     "saving": "Guardando...",
     "save_success": "¡Perfil actualizado correctamente!",
-    "save_error": "Error al actualizar el perfil."
+    "save_error": "Error al actualizar el perfil.",
+    "close": "Cerrar"
   },
   "NotFound": {
     "title": "Página no encontrada",
@@ -315,7 +325,8 @@
     "loop_song": "Repetir canción",
     "shuffle_on": "Aleatorio activado",
     "shuffle_off": "Aleatorio desactivado",
-    "tap_to_play": "Toca el video para reproducir"
+    "tap_to_play": "Toca el video para reproducir",
+    "remove_from_queue": "Quitar de la cola"
   },
   "Playlist": {
     "title": "Listas de reproducción",
@@ -387,7 +398,8 @@
     "live_save_error": "Error al guardar.",
     "live_cover_removed": "La portada será eliminada",
     "live_delete_confirm": "¿Eliminar \"{name}\"? Se borrarán todas las listas de reproducciones asignadas.",
-    "show_more": "Mostrar más"
+    "show_more": "Mostrar más",
+    "remove_from_playlist": "Quitar de la lista"
   },
   "Footer": {
     "footer_source": "Datos de canciones y artistas con el apoyo de <vocadb>VocaDB</vocadb>. Conteos de vistas recopilados de YouTube y Niconico.",
@@ -470,7 +482,8 @@
     "donation_button": "PayPal",
     "donation_no_link_admin": "No se ha configurado ningún enlace de PayPal. Edita la sección de Desarrolladores y colaboradores para añadir uno.",
     "donation_link_hint": "Enlace de donación — déjalo vacío para ocultar la sección de donaciones.",
-    "navbar": "Info"
+    "navbar": "Info",
+    "contrib_save_error": "No se pudo guardar el colaborador"
   },
   "Introduction": {
     "title": "Introducción",
@@ -483,6 +496,7 @@
     "auto_translate": "Traducir automáticamente desde zh-TW",
     "translating": "Traduciendo...",
     "save": "Guardar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "save_error": "No se pudo guardar. Inténtalo de nuevo."
   }
 }

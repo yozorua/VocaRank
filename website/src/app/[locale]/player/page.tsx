@@ -11,6 +11,8 @@ import { API_BASE_URL } from '@/lib/api';
 import { SongRanking } from '@/types';
 import { useSession, signIn } from 'next-auth/react';
 import ThumbnailImage from '@/components/ThumbnailImage';
+import { formatDuration, getSongTitle } from '@/lib/format';
+import { NICONICO_EMBED_ORIGIN as NICO_ORIGIN, niconicoEmbedUrl, youtubeWatchUrl } from '@/lib/media';
 
 export default function PlayerPage() {
     const {
@@ -61,7 +63,6 @@ export default function PlayerPage() {
     const [nicoDuration, setNicoDuration] = useState(0);
     const [nicoReady, setNicoReady] = useState(false);
     const NICO_PLAYER_ID = 'vocarank-player';
-    const NICO_ORIGIN = 'https://embed.nicovideo.jp';
     const ignoreNextNicoPause = useRef(false);
     const isChangingSong = useRef(false);
     const nicoHasPlayed = useRef(false); // guard against spurious status=4 before video actually plays
@@ -218,13 +219,6 @@ export default function PlayerPage() {
         setDuration(d);
     }, []);
 
-    const formatTime = (seconds: number) => {
-        if (!seconds) return '0:00';
-        const m = Math.floor(seconds / 60);
-        const s = Math.floor(seconds % 60);
-        return `${m}:${s.toString().padStart(2, '0')}`;
-    };
-
     const isNicoSong = !currentSong?.youtube_id && !!currentSong?.niconico_id;
 
     // Reset NicoNico state on song change; guard isChangingSong to suppress YouTube's onPause on unmount
@@ -315,9 +309,7 @@ export default function PlayerPage() {
         }
     };
 
-    const displayTitle = locale === 'ja' || locale === 'zh-TW'
-        ? (currentSong.name_japanese || currentSong.name_romaji || currentSong.name_english)
-        : (currentSong.name_english || currentSong.name_romaji || currentSong.name_japanese);
+    const displayTitle = getSongTitle(currentSong, locale);
 
     return (
         <div ref={containerRef} className="min-h-[calc(100vh-16px)] w-full max-w-[var(--max-width)] mx-auto animate-in fade-in duration-500 fullscreen:max-w-none fullscreen:bg-black">
@@ -336,7 +328,7 @@ export default function PlayerPage() {
                             {!isNicoSong ? (
                                 <ReactPlayer
                                     ref={playerRef}
-                                    url={`https://www.youtube.com/watch?v=${currentSong.youtube_id}`}
+                                    url={youtubeWatchUrl(currentSong.youtube_id ?? "")}
                                     playing={isPlaying}
                                     volume={volume}
                                     loop={loopMode === 'song'}
@@ -360,7 +352,7 @@ export default function PlayerPage() {
                                 <iframe
                                     ref={nicoIframeRef}
                                     key={currentSong.niconico_id}
-                                    src={`https://embed.nicovideo.jp/watch/${currentSong.niconico_id}?jsapi=1&playerId=${NICO_PLAYER_ID}&autoplay=1&playsinline=1`}
+                                    src={`${niconicoEmbedUrl(currentSong.niconico_id ?? "")}?jsapi=1&playerId=${NICO_PLAYER_ID}&autoplay=1&playsinline=1`}
                                     width="100%"
                                     height="100%"
                                     className="absolute inset-0 border-0"
@@ -482,7 +474,7 @@ export default function PlayerPage() {
 
                             {/* Interactive Progress Bar */}
                             <div className="w-full flex items-center gap-4">
-                                <span className="text-xs font-mono text-[var(--text-secondary)] w-10 text-left">{formatTime(displayProgress * displayDuration)}</span>
+                                <span className="text-xs font-mono text-[var(--text-secondary)] w-10 text-left">{formatDuration(displayProgress * displayDuration)}</span>
                                 <div className="flex-1 flex items-center group/progress relative py-4 cursor-pointer">
                                     {/* Visual Track */}
                                     <div className="absolute inset-x-0 w-full h-1.5 sm:h-2 bg-black/40 rounded-full pointer-events-none m-auto" style={{ top: 'calc(50% - 3px)' }}>
@@ -517,7 +509,7 @@ export default function PlayerPage() {
                                         style={{ left: `calc(${displayProgress * 100}% - 6px)`, top: '50%', transform: 'translateY(-50%)' }}
                                     />
                                 </div>
-                                <span className="text-xs font-mono text-[var(--text-secondary)] w-10">{formatTime(displayDuration)}</span>
+                                <span className="text-xs font-mono text-[var(--text-secondary)] w-10">{formatDuration(displayDuration)}</span>
                             </div>
 
                             {/* Transport Controls */}
@@ -708,9 +700,7 @@ export default function PlayerPage() {
                         <div className="flex-1 overflow-y-auto space-y-1 player-queue-scroll">
                             {queue.map((song: SongRanking, idx: number) => {
                                 const isCurrent = idx === currentIndex;
-                                const queueSongTitle = locale === 'ja' || locale === 'zh-TW'
-                                    ? (song.name_japanese || song.name_romaji || song.name_english)
-                                    : (song.name_english || song.name_romaji || song.name_japanese);
+                                const queueSongTitle = getSongTitle(song, locale);
 
                                 return (
                                     <div
@@ -758,7 +748,7 @@ export default function PlayerPage() {
                                         {/* Remove from queue button */}
                                         <button
                                             onClick={(e) => { e.stopPropagation(); removeFromQueue(idx); }}
-                                            title="Remove from queue"
+                                            title={t('Player.remove_from_queue')}
                                             className="shrink-0 opacity-0 group-hover:opacity-100 text-[var(--text-secondary)] hover:text-red-400 transition-all p-1 rounded"
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
@@ -807,9 +797,7 @@ export default function PlayerPage() {
                             {queueSearchResults.length > 0 && (
                                 <div className="flex flex-col gap-1 max-h-48 overflow-y-auto">
                                     {queueSearchResults.map((song) => {
-                                        const title = locale === 'ja' || locale === 'zh-TW'
-                                            ? (song.name_japanese || song.name_romaji || song.name_english)
-                                            : (song.name_english || song.name_romaji || song.name_japanese);
+                                        const title = getSongTitle(song, locale);
                                         const inQueue = queue.some(s => s.id === song.id);
                                         const producers = song.artists
                                             ?.filter((a: any) => !['Vocaloid', 'UTAU', 'OtherVoiceSynthesizer'].includes(a.artist_type))

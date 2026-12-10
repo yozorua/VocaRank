@@ -6,33 +6,12 @@ import { useTranslations } from 'next-intl';
 import PlaylistCard from '@/components/playlist/PlaylistCard';
 import OfficialLiveForm from '@/components/playlist/OfficialLiveForm';
 import { API_BASE_URL } from '@/lib/api';
-
-type PlaylistSong = {
-    song_id: number;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-    name_english?: string | null;
-    name_japanese?: string | null;
-};
-
-type Playlist = {
-    id: number;
-    title: string;
-    description?: string | null;
-    cover_url?: string | null;
-    is_public: number;
-    song_count: number;
-    total_duration_seconds?: number | null;
-    favorite_count: number;
-    songs: PlaylistSong[];
-    owner?: { id: number; name?: string | null };
-    live_id?: number | null;
-};
+import type { PlaylistSummary } from '@/types';
 
 type Props = {
     slug: string;
     liveId: number;
-    initialPlaylists: Playlist[];
+    initialPlaylists: PlaylistSummary[];
     isAdmin: boolean;
     apiToken?: string;
 };
@@ -40,10 +19,10 @@ type Props = {
 export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdmin, apiToken }: Props) {
     const t = useTranslations('Playlist');
     const router = useRouter();
-    const [playlists, setPlaylists] = useState<Playlist[]>(initialPlaylists);
+    const [playlists, setPlaylists] = useState<PlaylistSummary[]>(initialPlaylists);
     const [editFormOpen, setEditFormOpen] = useState(false);
     const [assignQuery, setAssignQuery] = useState('');
-    const [assignResults, setAssignResults] = useState<Playlist[]>([]);
+    const [assignResults, setAssignResults] = useState<PlaylistSummary[]>([]);
     const [assignOpen, setAssignOpen] = useState(false);
     const [assignLoading, setAssignLoading] = useState(false);
 
@@ -95,7 +74,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
         });
     };
 
-    const handleUnassign = async (playlist: Playlist) => {
+    const handleUnassign = async (playlist: PlaylistSummary) => {
         if (!apiToken) return;
         const res = await fetch(`${API_BASE_URL}/playlists/${playlist.id}`, {
             method: 'PATCH',
@@ -113,7 +92,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
         try {
             const res = await fetch(`${API_BASE_URL}/playlists?query=${encodeURIComponent(q)}&per_page=20`);
             if (res.ok) {
-                const data: Playlist[] = await res.json();
+                const data: PlaylistSummary[] = await res.json();
                 const assignedIds = new Set(playlists.map(p => p.id));
                 setAssignResults(data.filter(p => !assignedIds.has(p.id)));
             }
@@ -122,7 +101,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
         }
     };
 
-    const handleAssign = async (playlist: Playlist) => {
+    const handleAssign = async (playlist: PlaylistSummary) => {
         if (!apiToken) return;
         const res = await fetch(`${API_BASE_URL}/playlists/${playlist.id}`, {
             method: 'PATCH',
@@ -189,7 +168,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
                 </div>
             )}
 
-            {/* Playlist grid */}
+            {/* PlaylistSummary grid */}
             {playlists.length === 0 ? (
                 <div className="glass-panel hairline-border px-8 py-12 text-center text-[var(--text-secondary)] text-sm">
                     {t('no_playlists')}

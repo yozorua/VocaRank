@@ -48,10 +48,12 @@
     "sort_youtube": "يوتيوب",
     "sort_niconico": "نيكونيكو",
     "show_more": "عرض المزيد",
-    "no_data_title": "جاري حساب الترتيب...",
-    "no_data_desc": "نحن نقوم حاليًا بتجميع البيانات في الوقت الحالي. يرجى التحقق مرة أخرى لاحقًا!",
+    "no_data_title": "إحصاءات {period, select, weekly {الأسبوع} other {الشهر}} قيد الإعداد",
+    "no_data_desc": "ما زلنا نجمع لقطات المشاهدات اليومية. ستتوفر تصنيفات {period, select, weekly {الأسبوع} other {الشهر}} عندما تتوفر لدينا بيانات كافية لحساب الزيادة بدقة.",
     "no_custom_title": "لم يتم العثور على نتائج",
-    "no_custom_desc": "لا توجد أغاني تطابق معايير التصفية التي حددتها. حاول أن توسع نطاق البحث."
+    "no_custom_desc": "لا توجد أغاني تطابق معايير التصفية التي حددتها. حاول أن توسع نطاق البحث.",
+    "check_back_soon": "عُد قريبًا",
+    "unknown": "غير معروف"
   },
   "ViewHistoryChart": {
     "title": "عرض التاريخ",
@@ -81,7 +83,8 @@
     "label_sort_by": "الفرز حسب",
     "sort_total": "إجمالي المشاهدات",
     "sort_niconico": "نيكونيكو",
-    "filter_artist_exclusive": "حصري (هؤلاء الفنانون فقط)"
+    "filter_artist_exclusive": "حصري (هؤلاء الفنانون فقط)",
+    "no_artists_found": "لم يتم العثور على فنانين."
   },
   "RankingPage": {
     "title": "ترتيب الأغاني",
@@ -96,7 +99,9 @@
     "sort_niconico": "ترتيب نيكونيكو",
     "ranking_method_hint": "تعتمد ترتيبات اليومي والأسبوعي والشهري على زيادة عدد المشاهدات خلال الفترة المحددة. تُحسب فقط الأغاني من نوع Original وRemaster وRemix، ويجب أن تستخدم أحد المُوليِّفات الصوتية: VOCALOID وUTAU وSynthesizer V وCeVIO وVoiSona وNEUTRINO وAIVOICE وVOICEVOX وVOICEROID وNewType وACEVirtualSinger.",
     "unstable_hint": "الإحصائيات لهذه الفترة قد تكون غير مكتملة حتى أثناء ما يتم جمع البيانات.",
-    "custom_apply_prompt": "حدد معاييرك بالأعلى واضغط على تطبيق"
+    "custom_apply_prompt": "حدد معاييرك بالأعلى واضغط على تطبيق",
+    "load_error_title": "تعذّر تحميل التصنيفات",
+    "load_error_desc": "حدث خطأ أثناء جلب بيانات التصنيف. يُرجى المحاولة مرة أخرى."
   },
   "SongDetail": {
     "total_views": "إجمالي المشاهدات",
@@ -127,7 +132,8 @@
     "time_yesterday": "Yesterday",
     "time_days_ago": "{count}d ago",
     "meta_title": "Trend — VocaRank",
-    "meta_description": "Discover the hottest new Vocaloid songs from the last 14 days, ranked by views."
+    "meta_description": "Discover the hottest new Vocaloid songs from the last 14 days, ranked by views.",
+    "load_error": "فشل التحميل"
   },
   "Navbar": {
     "ranking": "الترتيب",
@@ -142,7 +148,9 @@
     "statistics_vocalist_network": "شبكة بنوك الصوت الاحصائية",
     "statistics_vocaloid": "إحصائيات الفوكالويد",
     "playlist": "قائمة التشغيل",
-    "about": "حول"
+    "about": "حول",
+    "close_menu": "إغلاق القائمة",
+    "toggle_menu": "فتح القائمة أو إغلاقها"
   },
   "SearchPage": {
     "title": "البحث",
@@ -178,7 +186,8 @@
     "filter_apply": "تطبيق الفلاتر",
     "filter_reset": "إعادة تعيين",
     "filter_active": "{count} فلتر نشط",
-    "filters_applied": "مُصفّى"
+    "filters_applied": "مُصفّى",
+    "clear": "مسح"
   },
   "ArtistPage": {
     "top_songs": "أبرز الأغاني",
@@ -228,7 +237,8 @@
     "save": "حفظ التغييرات",
     "saving": "جاري الحفظ...",
     "save_success": "تم تحديث الملف الشخصي بنجاح!",
-    "save_error": "لقد فشل تحديث الملف الشخصي."
+    "save_error": "لقد فشل تحديث الملف الشخصي.",
+    "close": "إغلاق"
   },
   "NotFound": {
     "title": "الصفحة غير موجودة",
@@ -315,7 +325,8 @@
     "loop_song": "تكرار الأغنية",
     "shuffle_on": "تفعيل الخلط",
     "shuffle_off": "إيقاف الخلط",
-    "tap_to_play": "انقر على الفيديو للتشغيل"
+    "tap_to_play": "انقر على الفيديو للتشغيل",
+    "remove_from_queue": "إزالة من قائمة الانتظار"
   },
   "Playlist": {
     "title": "قوائم التشغيل",
@@ -387,7 +398,8 @@
     "live_save_error": "فشل الحفظ.",
     "live_cover_removed": "سيتم إزالة الغلاف",
     "live_delete_confirm": "حذف \"{name}\"؟ سيتم مسح جميع التعيينات على قائمة التشغيل.",
-    "show_more": "عرض المزيد"
+    "show_more": "عرض المزيد",
+    "remove_from_playlist": "إزالة من قائمة التشغيل"
   },
   "Footer": {
     "footer_source": "بيانات الأغاني والفنانين/المنتجين الموسيقيين مدعومة من <vocadb>VocaDB</vocadb>. تم جمع عدد المشاهدات من يوتيوب ونيكونيكو.",
@@ -470,7 +482,8 @@
     "donation_button": "باي بال (PayPal)",
     "donation_no_link_admin": "لم يتم تعيين رابط PayPal. قم بتعديل قسم المطورين والمساهمين لإضافة رابط.",
     "donation_link_hint": "رابط التبرع — اتركه فارغًا لإخفاء قسم التبرع.",
-    "navbar": "حولنا"
+    "navbar": "حولنا",
+    "contrib_save_error": "تعذّر حفظ المساهم"
   },
   "Introduction": {
     "title": "مقدمة",
@@ -483,6 +496,7 @@
     "auto_translate": "Auto-translate from Traditional Chinese",
     "translating": "Translating...",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save_error": "تعذّر الحفظ. يُرجى المحاولة مرة أخرى."
   }
 }

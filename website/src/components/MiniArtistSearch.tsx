@@ -100,7 +100,7 @@ export default function MiniArtistSearch({ onSelect }: MiniArtistSearchProps) {
 
             {isOpen && query.trim() && !loading && results.length === 0 && (
                 <div className="absolute z-50 w-full mt-1 bg-black/95 border border-[var(--hairline-strong)] p-3 text-xs text-gray-500 text-center backdrop-blur-md">
-                    No artists found.
+                    {t('no_artists_found')}
                 </div>
             )}
         </div>

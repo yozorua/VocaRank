@@ -4,30 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import PlaylistCard from '@/components/playlist/PlaylistCard';
 import { API_BASE_URL } from '@/lib/api';
-
-type PlaylistSong = {
-    song_id: number;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-    name_english?: string | null;
-    name_japanese?: string | null;
-};
-
-type Playlist = {
-    id: number;
-    title: string;
-    description?: string | null;
-    cover_url?: string | null;
-    is_public: number;
-    song_count: number;
-    total_duration_seconds?: number | null;
-    favorite_count: number;
-    songs: PlaylistSong[];
-    owner?: { id: number; name?: string | null };
-};
+import type { PlaylistSummary } from '@/types';
 
 type Props = {
-    initialPlaylists: Playlist[];
+    initialPlaylists: PlaylistSummary[];
     initialTotal: number;
     browseLabel: string;
 };
@@ -37,7 +17,7 @@ const PAGE_SIZE = 10;
 export default function PlaylistSearchSection({ initialPlaylists, initialTotal, browseLabel }: Props) {
     const t = useTranslations('Playlist');
     const [query, setQuery] = useState('');
-    const [playlists, setPlaylists] = useState<Playlist[]>(initialPlaylists);
+    const [playlists, setPlaylists] = useState<PlaylistSummary[]>(initialPlaylists);
     const [total, setTotal] = useState(initialTotal);
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
@@ -84,7 +64,7 @@ export default function PlaylistSearchSection({ initialPlaylists, initialTotal, 
                 : `${API_BASE_URL}/playlists?per_page=${PAGE_SIZE}&page=${nextPage}`;
             const res = await fetch(url);
             if (res.ok) {
-                const more: Playlist[] = await res.json();
+                const more: PlaylistSummary[] = await res.json();
                 setPlaylists(prev => [...prev, ...more]);
                 setPage(nextPage);
             }

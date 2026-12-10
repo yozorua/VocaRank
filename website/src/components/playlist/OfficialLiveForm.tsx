@@ -7,55 +7,13 @@ import { useTranslations } from 'next-intl';
 import { API_BASE_URL } from '@/lib/api';
 import { OfficialLive } from '@/types';
 import Cropper, { Area } from 'react-easy-crop';
+import { COVER_IMAGE_TYPES, MAX_IMAGE_BYTES, cropImage, normalizeOrientation, readFileAsDataURL } from '@/lib/imageCrop';
 
 type Props = {
     existingLive?: OfficialLive | null;
     onClose: () => void;
     onSaved: () => void;
 };
-
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE = 5 * 1024 * 1024;
-
-const readFileAsDataURL = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-    });
-
-const normalizeOrientation = (dataUrl: string): Promise<string> =>
-    new Promise((resolve, reject) => {
-        const img = new window.Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(dataUrl); return; }
-            ctx.drawImage(img, 0, 0, img.width, img.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.95));
-        };
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = dataUrl;
-    });
-
-const getCroppedImg = (src: string, pixelCrop: Area): Promise<Blob | null> =>
-    new Promise((resolve, reject) => {
-        const image = new window.Image();
-        image.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 800;
-            canvas.height = 400;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(null); return; }
-            ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, 800, 400);
-            canvas.toBlob(blob => { if (blob) resolve(blob); else reject(new Error('Canvas is empty')); }, 'image/jpeg', 0.95);
-        };
-        image.onerror = () => reject(new Error('Image load failed'));
-        image.src = src;
-    });
 
 function slugify(str: string): string {
     return str
@@ -101,11 +59,11 @@ export default function OfficialLiveForm({ existingLive, onClose, onSaved }: Pro
 
     const validateAndSetCover = async (file: File) => {
         setCoverError(null);
-        if (!ALLOWED_TYPES.includes(file.type)) {
+        if (!COVER_IMAGE_TYPES.includes(file.type)) {
             setCoverError(t('cover_error_type'));
             return;
         }
-        if (file.size > MAX_SIZE) {
+        if (file.size > MAX_IMAGE_BYTES) {
             setCoverError(t('cover_error_size'));
             return;
         }
@@ -135,7 +93,7 @@ export default function OfficialLiveForm({ existingLive, onClose, onSaved }: Pro
         if (!imageSrc || !croppedAreaPixels) return;
         setIsCropApplying(true);
         try {
-            const blob = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const blob = await cropImage(imageSrc, croppedAreaPixels, 800, 400);
             if (!blob) return;
             const file = new File([blob], 'cover.jpg', { type: 'image/jpeg' });
             setCoverFile(file);

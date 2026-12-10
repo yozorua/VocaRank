@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { niconicoEmbedUrl, niconicoWatchUrl, youtubeEmbedUrl } from '@/lib/media';
 
 interface SongPlayerProps {
     youtubeId?: string | null;
@@ -25,7 +26,7 @@ export default function SongPlayer({ youtubeId, niconicoId }: SongPlayerProps) {
                 </head>
                 <body>
                     <iframe 
-                        src="https://embed.nicovideo.jp/watch/${niconicoId}?jsapi=1" 
+                        src="${niconicoEmbedUrl(niconicoId)}?jsapi=1" 
                         width="100%" 
                         height="100%" 
                         frameborder="0" 
@@ -47,7 +48,7 @@ export default function SongPlayer({ youtubeId, niconicoId }: SongPlayerProps) {
 
             // Add noscript fallback
             const noscript = document.createElement('noscript');
-            noscript.innerHTML = `<a href="https://www.nicovideo.jp/watch/${niconicoId}">Watch on Niconico</a>`;
+            noscript.innerHTML = `<a href="${niconicoWatchUrl(niconicoId)}">Watch on Niconico</a>`;
             nicoRef.current.appendChild(noscript);
         }
     }, [youtubeId, niconicoId]);
@@ -60,7 +61,7 @@ export default function SongPlayer({ youtubeId, niconicoId }: SongPlayerProps) {
                 <iframe
                     width="100%"
                     height="100%"
-                    src={`https://www.youtube.com/embed/${youtubeId}?autoplay=0`}
+                    src={`${youtubeEmbedUrl(youtubeId)}?autoplay=0`}
                     title="YouTube video player"
                     frameBorder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

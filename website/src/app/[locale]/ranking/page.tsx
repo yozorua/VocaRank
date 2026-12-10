@@ -231,8 +231,8 @@ function RankingContent() {
                         </svg>
                     </div>
                     <div className="text-center space-y-2 max-w-sm">
-                        <p className="text-white font-bold tracking-[0.15em] uppercase text-sm">Failed to Load Rankings</p>
-                        <p className="text-[var(--text-secondary)] text-sm leading-relaxed">Something went wrong while fetching the ranking data. Please try again.</p>
+                        <p className="text-white font-bold tracking-[0.15em] uppercase text-sm">{t('load_error_title')}</p>
+                        <p className="text-[var(--text-secondary)] text-sm leading-relaxed">{t('load_error_desc')}</p>
                     </div>
                     <button
                         onClick={() => { setError(false); setLoading(true); cache.current.delete(getCacheKey()); const thisId = ++requestIdRef.current; getRankings(mode as any, 100, sort).then(d => { if (thisId !== requestIdRef.current) return; cache.current.set(getCacheKey(), d); setSongs(d); }).catch(() => { if (thisId !== requestIdRef.current) return; setError(true); }).finally(() => { if (thisId !== requestIdRef.current) return; setLoading(false); }); }}

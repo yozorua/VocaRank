@@ -48,10 +48,12 @@
     "sort_youtube": "YouTube",
     "sort_niconico": "Niconico",
     "show_more": "Show More",
-    "no_data_title": "Ranking Calculating...",
-    "no_data_desc": "We are currently collecting data for this period. Please check back later!",
+    "no_data_title": "{period, select, weekly {Weekly} other {Monthly}} Statistics In Progress",
+    "no_data_desc": "We are still collecting daily view snapshots. {period, select, weekly {Weekly} other {Monthly}} rankings will be available once we have enough data to calculate gains accurately.",
     "no_custom_title": "No Results Found",
-    "no_custom_desc": "No songs match your current custom filter parameters. Try expanding your search."
+    "no_custom_desc": "No songs match your current custom filter parameters. Try expanding your search.",
+    "check_back_soon": "Check back soon",
+    "unknown": "Unknown"
   },
   "ViewHistoryChart": {
     "title": "View History",
@@ -81,7 +83,8 @@
     "label_sort_by": "Sort By",
     "sort_total": "Total Views",
     "sort_niconico": "NicoNico",
-    "filter_artist_exclusive": "Exclusive (only these artists/vocalists)"
+    "filter_artist_exclusive": "Exclusive (only these artists/vocalists)",
+    "no_artists_found": "No artists found."
   },
   "RankingPage": {
     "title": "Song Rankings",
@@ -96,7 +99,9 @@
     "sort_niconico": "Niconico Ranking",
     "ranking_method_hint": "Daily, Weekly, and Monthly rankings are based on view count gains over the selected period. Only songs of type Original, Remaster, and Remix are counted, and must use a voice synthesizer: VOCALOID, UTAU, Synthesizer V, CeVIO, VoiSona, NEUTRINO, AIVOICE, VOICEVOX, VOICEROID, NewType, ACEVirtualSinger.",
     "unstable_hint": "Weekly and monthly figures may be inaccurate — we recently adjusted PV sorting rules. Data will stabilize over time.",
-    "custom_apply_prompt": "Configure filters above and click Apply"
+    "custom_apply_prompt": "Configure filters above and click Apply",
+    "load_error_title": "Failed to Load Rankings",
+    "load_error_desc": "Something went wrong while fetching the ranking data. Please try again."
   },
   "SongDetail": {
     "total_views": "Total Views",
@@ -127,7 +132,8 @@
     "time_yesterday": "Yesterday",
     "time_days_ago": "{count}d ago",
     "meta_title": "Trend — VocaRank",
-    "meta_description": "Discover the hottest new Vocaloid songs from the last 14 days, ranked by views."
+    "meta_description": "Discover the hottest new Vocaloid songs from the last 14 days, ranked by views.",
+    "load_error": "Failed to Load"
   },
   "Navbar": {
     "ranking": "Ranking",
@@ -142,7 +148,9 @@
     "statistics_vocalist_network": "Voicebank Network",
     "statistics_vocaloid": "Stats for Vocaloid",
     "playlist": "Playlist",
-    "about": "About"
+    "about": "About",
+    "close_menu": "Close menu",
+    "toggle_menu": "Toggle menu"
   },
   "SearchPage": {
     "title": "Search",
@@ -178,7 +186,8 @@
     "filter_apply": "Apply Filters",
     "filter_reset": "Reset",
     "filter_active": "{count} filter(s) active",
-    "filters_applied": "Filtered"
+    "filters_applied": "Filtered",
+    "clear": "Clear"
   },
   "ArtistPage": {
     "top_songs": "Top Songs",
@@ -228,7 +237,8 @@
     "save": "Save Changes",
     "saving": "Saving...",
     "save_success": "Profile updated successfully!",
-    "save_error": "Failed to update profile."
+    "save_error": "Failed to update profile.",
+    "close": "Close"
   },
   "NotFound": {
     "title": "Page Not Found",
@@ -315,7 +325,8 @@
     "loop_song": "Loop Song",
     "shuffle_on": "Shuffle On",
     "shuffle_off": "Shuffle Off",
-    "tap_to_play": "Tap on the video to play"
+    "tap_to_play": "Tap on the video to play",
+    "remove_from_queue": "Remove from queue"
   },
   "Playlist": {
     "title": "Playlists",
@@ -387,7 +398,8 @@
     "live_save_error": "Failed to save.",
     "live_cover_removed": "Cover will be removed",
     "live_delete_confirm": "Delete \"{name}\"? All playlist assignments will be cleared.",
-    "show_more": "Show More"
+    "show_more": "Show More",
+    "remove_from_playlist": "Remove from playlist"
   },
   "Footer": {
     "footer_source": "Song and artist data powered by <vocadb>VocaDB</vocadb>. View counts collected from YouTube & Niconico.",
@@ -470,7 +482,8 @@
     "donation_button": "PayPal",
     "donation_no_link_admin": "No PayPal link set. Edit the Developers & Contributors section to add one.",
     "donation_link_hint": "Donation link — leave empty to hide the donation section.",
-    "navbar": "About"
+    "navbar": "About",
+    "contrib_save_error": "Failed to save contributor"
   },
   "Introduction": {
     "title": "Introduction",
@@ -483,6 +496,7 @@
     "auto_translate": "Auto-translate from zh-TW",
     "translating": "Translating...",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save_error": "Failed to save. Please try again."
   }
 }

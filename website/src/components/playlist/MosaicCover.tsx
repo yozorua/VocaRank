@@ -1,17 +1,10 @@
 'use client';
 
 import ThumbnailImage from '@/components/ThumbnailImage';
-
-type Song = {
-    song_id: number;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-    name_english?: string | null;
-    name_japanese?: string | null;
-};
+import type { PlaylistSongTile } from '@/types';
 
 type Props = {
-    songs: Song[];
+    songs: PlaylistSongTile[];
     coverUrl?: string | null;
     size?: number; // px, default 80
 };

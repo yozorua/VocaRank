@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { API_BASE_URL } from '@/lib/api';
 import Cropper from 'react-easy-crop';
+import { COVER_IMAGE_TYPES, MAX_IMAGE_BYTES, cropImage, normalizeOrientation, readFileAsDataURL } from '@/lib/imageCrop';
 
 type Props = {
     locale: string;
@@ -44,52 +45,6 @@ type Props = {
     };
 };
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE = 5 * 1024 * 1024;
-
-// Reads a file to a data URL using FileReader (more reliable than blob URLs on mobile).
-const readFileAsDataURL = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = () => reject(reader.error);
-        reader.readAsDataURL(file);
-    });
-
-// Loads a data URL into an Image, re-draws onto a canvas to bake in EXIF orientation,
-// and returns a corrected data URL. react-easy-crop then operates on orientation-corrected pixels.
-const normalizeOrientation = (dataUrl: string): Promise<string> =>
-    new Promise((resolve, reject) => {
-        const img = new window.Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            // After browser applies EXIF, img.width/height are the DISPLAYED dimensions.
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(dataUrl); return; }
-            ctx.drawImage(img, 0, 0, img.width, img.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.95));
-        };
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = dataUrl;
-    });
-
-const getCroppedImg = (src: string, pixelCrop: any): Promise<Blob | null> =>
-    new Promise((resolve, reject) => {
-        const image = new window.Image();
-        image.onload = () => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) { resolve(null); return; }
-            ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, 512, 512);
-            canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error('Canvas is empty')); }, 'image/jpeg', 0.95);
-        };
-        image.onerror = () => reject(new Error('Image load failed'));
-        image.src = src;
-    });
 
 export default function PlaylistForm({ locale, existingPlaylist, t, iconOnly }: Props) {
     const { data: session } = useSession();
@@ -119,11 +74,11 @@ export default function PlaylistForm({ locale, existingPlaylist, t, iconOnly }: 
 
     const validateAndSetCover = async (file: File) => {
         setCoverError(null);
-        if (!ALLOWED_TYPES.includes(file.type)) {
+        if (!COVER_IMAGE_TYPES.includes(file.type)) {
             setCoverError(t.cover_error_type);
             return;
         }
-        if (file.size > MAX_SIZE) {
+        if (file.size > MAX_IMAGE_BYTES) {
             setCoverError(t.cover_error_size);
             return;
         }
@@ -167,7 +122,7 @@ export default function PlaylistForm({ locale, existingPlaylist, t, iconOnly }: 
         if (!imageSrc || !croppedAreaPixels) return;
         setIsCropApplying(true);
         try {
-            const blob = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const blob = await cropImage(imageSrc, croppedAreaPixels, 512, 512);
             if (!blob) return;
             const file = new File([blob], 'cover.jpg', { type: 'image/jpeg' });
             setCoverFile(file);

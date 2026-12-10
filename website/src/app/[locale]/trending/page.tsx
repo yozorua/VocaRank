@@ -6,15 +6,13 @@ import { Link } from '@/i18n/navigation';
 import { useEffect, useState, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { SongRanking } from '@/types';
+import { getSongTitle, songTypeColor } from '@/lib/format';
+import { thumbnailCandidates } from '@/lib/media';
 
 type SortKey = 'total' | 'youtube' | 'niconico';
 
 function getThumbUrl(song: SongRanking): string | null {
-    if (song.youtube_id) {
-        return `https://i.ytimg.com/vi/${song.youtube_id}/hqdefault.jpg`;
-    }
-    if (song.niconico_thumb_url) return song.niconico_thumb_url;
-    return null;
+    return thumbnailCandidates({ youtubeId: song.youtube_id, niconicoThumb: song.niconico_thumb_url })[0] ?? null;
 }
 
 function daysAgo(publishDate: string | null, t: (key: string, opts?: Record<string, string | number | Date>) => string): string {
@@ -25,24 +23,9 @@ function daysAgo(publishDate: string | null, t: (key: string, opts?: Record<stri
     return t('time_days_ago', { count: diff });
 }
 
-function getSongName(song: SongRanking, locale: string): string {
-    if (locale === 'zh-TW' || locale === 'ja') {
-        return song.name_japanese || song.name_english || song.name_romaji || '';
-    }
-    return song.name_english || song.name_romaji || song.name_japanese || '';
-}
-
 function isNew(publishDate: string | null): boolean {
     if (!publishDate) return false;
     return Math.floor((Date.now() - new Date(publishDate).getTime()) / 86400000) <= 2;
-}
-
-function songTypeColor(type: string | null): string {
-    if (type === 'Original') return 'var(--cyan-subtle)';
-    if (type === 'Cover')    return '#E8954A';
-    if (type === 'Remix')    return 'var(--gold)';
-    if (type === 'Remaster') return '#B284BE';
-    return 'rgba(255,255,255,0.45)';
 }
 
 // Gold / Silver / Bronze styling for #1-3 cards
@@ -147,7 +130,7 @@ function TrendingContent() {
             {/* ── Error ── */}
             {!loading && error && (
                 <div className="flex flex-col items-center justify-center py-24 gap-4">
-                    <p className="text-white font-bold tracking-widest uppercase text-sm">Failed to Load</p>
+                    <p className="text-white font-bold tracking-widest uppercase text-sm">{t('load_error')}</p>
                     <button
                         onClick={() => {
                             setLoading(true);
@@ -178,7 +161,7 @@ function TrendingContent() {
                         {cards.map((song, idx) => {
                             const thumb = getThumbUrl(song);
                             const ps = PODIUM_STYLES[idx];
-                            const name = getSongName(song, locale);
+                            const name = getSongTitle(song, locale);
                             const fresh = isNew(song.publish_date);
                             const isPodium = idx < 3;
                             return (
@@ -231,7 +214,7 @@ function TrendingContent() {
                                         )}
                                         <span
                                             className="text-[9px] font-bold uppercase tracking-widest px-1 py-px bg-black/70 border border-white/10"
-                                            style={{ color: songTypeColor(song.song_type) }}
+                                            style={{ color: songTypeColor(song.song_type, 'rgba(255,255,255,0.45)') }}
                                         >
                                             {song.song_type}
                                         </span>
@@ -259,7 +242,7 @@ function TrendingContent() {
                                 {list.map((song, idx) => {
                                     const rank = idx + 25;
                                     const thumb = getThumbUrl(song);
-                                    const name = getSongName(song, locale);
+                                    const name = getSongTitle(song, locale);
                                     const fresh = isNew(song.publish_date);
                                     return (
                                         <Link
@@ -295,7 +278,7 @@ function TrendingContent() {
 
                                             <span
                                                 className="text-[9px] font-bold uppercase tracking-widest shrink-0"
-                                                style={{ color: songTypeColor(song.song_type) }}
+                                                style={{ color: songTypeColor(song.song_type, 'rgba(255,255,255,0.45)') }}
                                             >
                                                 {song.song_type}
                                             </span>

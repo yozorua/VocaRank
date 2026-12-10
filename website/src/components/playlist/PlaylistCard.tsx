@@ -3,30 +3,10 @@
 import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import MosaicCover from '@/components/playlist/MosaicCover';
-
-type PlaylistSong = {
-    song_id: number;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-    name_english?: string | null;
-    name_japanese?: string | null;
-};
-
-type Playlist = {
-    id: number;
-    title: string;
-    description?: string | null;
-    cover_url?: string | null;
-    is_public: number;
-    song_count: number;
-    total_duration_seconds?: number | null;
-    favorite_count: number;
-    songs: PlaylistSong[];
-    owner?: { id: number; name?: string | null };
-};
+import type { PlaylistSummary } from '@/types';
 
 type Props = {
-    playlist: Playlist;
+    playlist: PlaylistSummary;
     locale?: string;
 };
 

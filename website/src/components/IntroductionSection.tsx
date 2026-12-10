@@ -143,7 +143,7 @@ export default function IntroductionSection({
             setUpdatedAt(new Date().toISOString());
             setOpen(false);
         } catch {
-            setError('Failed to save. Please try again.');
+            setError(t('save_error'));
         } finally {
             setSaving(false);
         }

@@ -18,66 +18,13 @@ interface RankingTableProps {
 }
 
 import NoThumbnail from './NoThumbnail';
+import ThumbnailImage from './ThumbnailImage';
 import { usePlayer } from '@/contexts/PlayerContext';
+import { formatDate, getSongTitle } from '@/lib/format';
+import type { YouTubeThumbSize } from '@/lib/media';
+import SongTypeBadge from './SongTypeBadge';
 
-function ThumbnailWithFallback({ song, className }: { song: SongRanking, className?: string }) {
-    const [src, setSrc] = useState<string | null>(() => {
-        // Initial strategy: YouTube > Explicit Nico Thumb > Nico ID Regex Guess
-        if (song.youtube_id) return `https://i.ytimg.com/vi/${song.youtube_id}/mqdefault.jpg`;
-        if (song.niconico_thumb_url) return song.niconico_thumb_url;
-        if (song.niconico_id) {
-            const match = song.niconico_id.match(/\d+/);
-            return match ? `https://nicovideo.cdn.nimg.jp/thumbnails/${match[0]}/${match[0]}` : null;
-        }
-        return null;
-    });
-    const [error, setError] = useState(false);
-
-    const handleError = () => {
-        if (!src) return;
-
-        // Strategy: YouTube MQ -> YouTube HQ -> External Nico Thumb -> Nico ID Guess -> Fail
-        if (src.includes('mqdefault')) {
-            setSrc(prev => prev ? prev.replace('mqdefault', 'hqdefault') : null);
-        } else if (src.includes('hqdefault')) {
-            if (song.niconico_thumb_url) {
-                setSrc(song.niconico_thumb_url);
-            } else if (song.niconico_id) {
-                const match = song.niconico_id.match(/\d+/);
-                const nicoUrl = match ? `https://nicovideo.cdn.nimg.jp/thumbnails/${match[0]}/${match[0]}` : null;
-                if (nicoUrl) setSrc(nicoUrl);
-                else setError(true);
-            } else {
-                setError(true);
-            }
-        } else if (src === song.niconico_thumb_url && song.niconico_id) {
-            // If explicit thumb url failed, try the old fallback format just in case
-            const match = song.niconico_id.match(/\d+/);
-            const nicoUrl = match ? `https://nicovideo.cdn.nimg.jp/thumbnails/${match[0]}/${match[0]}` : null;
-            if (nicoUrl && src !== nicoUrl) {
-                setSrc(nicoUrl);
-            } else {
-                setError(true);
-            }
-        } else {
-            setError(true);
-        }
-    };
-
-    if (error || !src) {
-        return <NoThumbnail className={className} />;
-    }
-
-    return (
-        <img
-            src={src}
-            alt={song.name_english || "Thumbnail"}
-            className={className}
-            onError={handleError}
-            loading="lazy"
-        />
-    );
-}
+const RANKING_THUMB_SIZES: YouTubeThumbSize[] = ['mqdefault', 'hqdefault'];
 
 export default function RankingTable({ songs, mode, sort = 'total', showRank = true, showShowMore = true, forceShowAll = false, openInNewTab = false }: RankingTableProps) {
     const t = useTranslations('RankingTable');
@@ -88,21 +35,6 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
 
     // Limit to 20 unless expanded or explicitly forced by parent
     const displayedSongs = forceShowAll || showAll ? songs : songs.slice(0, 20);
-
-    const getSongName = (song: SongRanking) => {
-        if (locale === 'ja') return song.name_japanese || song.name_romaji || song.name_english;
-        if (locale === 'zh-TW') return song.name_japanese || song.name_romaji || song.name_english;
-        return song.name_english || song.name_romaji || song.name_japanese;
-    };
-
-    const formatDate = (dateString: string | null | undefined) => {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}/${m}/${d}`;
-    };
 
     const getViews = (song: any) => {
         if (sort === 'youtube') return song.views_youtube ?? song.youtube_views ?? 0;
@@ -116,19 +48,8 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
         return song.increment_total ?? 0;
     };
 
-
-
-    const formatSongType = (type: string | null) => {
-        if (!type) return null;
-        if (type === 'Original') return <span className="text-[var(--cyan-subtle)] font-bold uppercase text-[10px] tracking-widest">ORIGINAL</span>;
-        if (type === 'Cover') return <span className="text-[#E8954A] font-bold uppercase text-[10px] tracking-widest">COVER</span>;
-        if (type === 'Remix') return <span className="text-[var(--gold)] font-bold uppercase text-[10px] tracking-widest">REMIX</span>;
-        if (type === 'Remaster') return <span className="text-[#B284BE] font-bold uppercase text-[10px] tracking-widest">REMASTER</span>;
-        return <span className="text-[var(--text-secondary)] font-bold uppercase text-[10px] tracking-widest">{type.toUpperCase()}</span>;
-    };
-
     const renderArtistList = (artists: any[]) => {
-        if (!artists || artists.length === 0) return <span className="text-gray-500">Unknown</span>;
+        if (!artists || artists.length === 0) return <span className="text-gray-500">{t('unknown')}</span>;
 
         return (
             <div className="flex flex-wrap gap-1 items-center">
@@ -165,14 +86,14 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
                     </div>
                     <div className="text-center space-y-3 max-w-sm">
                         <p className="text-white font-bold tracking-[0.15em] uppercase text-sm">
-                            {periodLabel === 'weekly' ? 'Weekly' : 'Monthly'} Statistics In Progress
+                            {t('no_data_title', { period: periodLabel })}
                         </p>
                         <p className="text-[var(--text-secondary)] text-sm leading-relaxed">
-                            We are still collecting daily view snapshots. {periodLabel === 'weekly' ? 'Weekly' : 'Monthly'} rankings will be available once we have enough data to calculate gains accurately.
+                            {t('no_data_desc', { period: periodLabel })}
                         </p>
                         <div className="flex items-center justify-center gap-3 pt-2">
                             <div className="w-8 h-px bg-[var(--vermilion)] opacity-60"></div>
-                            <span className="text-[var(--vermilion)] text-[10px] tracking-[0.3em] uppercase font-bold">Check back soon</span>
+                            <span className="text-[var(--vermilion)] text-[10px] tracking-[0.3em] uppercase font-bold">{t('check_back_soon')}</span>
                             <div className="w-8 h-px bg-[var(--vermilion)] opacity-60"></div>
                         </div>
                     </div>
@@ -289,7 +210,7 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
                                         else router.push(`/song/${song.id}`);
                                     }
                                 }}>
-                                    <ThumbnailWithFallback song={song} className="w-full h-full object-cover grayscale-[30%] group-hover/thumb:grayscale-0 transition-all duration-500" />
+                                    <ThumbnailImage youtubeId={song.youtube_id} niconicoThumb={song.niconico_thumb_url} niconicoId={song.niconico_id} sizes={RANKING_THUMB_SIZES} zoomHqBars={false} loading="lazy" alt={getSongTitle(song, locale) || "Thumbnail"} className="w-full h-full object-cover grayscale-[30%] group-hover/thumb:grayscale-0 transition-all duration-500" fallback={<NoThumbnail className="w-full h-full object-cover grayscale-[30%] group-hover/thumb:grayscale-0 transition-all duration-500" />} />
                                     {song.youtube_id && (
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/thumb:opacity-100 transition-opacity flex items-center justify-center">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -300,10 +221,10 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
                                 {/* Info */}
                                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                                     <Link target={openInNewTab ? "_blank" : undefined} href={`/song/${song.id}`} className="font-bold text-sm text-white line-clamp-1 leading-relaxed mb-1 hover:text-[var(--gold)] transition-colors tracking-wide block">
-                                        {getSongName(song)}
+                                        {getSongTitle(song, locale)}
                                     </Link>
                                     <div className="text-[11px] text-[var(--text-secondary)] flex flex-wrap items-center gap-2 min-w-0">
-                                        <div className="flex-shrink-0">{formatSongType(song.song_type)}</div>
+                                        <div className="flex-shrink-0"><SongTypeBadge type={song.song_type} /></div>
                                         <div className="truncate min-w-0">{renderArtistList(song.artists)}</div>
                                     </div>
                                 </div>
@@ -389,7 +310,7 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
                                                 }
                                             }}
                                         >
-                                            <ThumbnailWithFallback song={song} className="w-full h-full object-cover grayscale-[30%] group-hover/dtthumb:scale-105 group-hover/dtthumb:grayscale-0 transition-all duration-700 ease-out" />
+                                            <ThumbnailImage youtubeId={song.youtube_id} niconicoThumb={song.niconico_thumb_url} niconicoId={song.niconico_id} sizes={RANKING_THUMB_SIZES} zoomHqBars={false} loading="lazy" alt={getSongTitle(song, locale) || "Thumbnail"} className="w-full h-full object-cover grayscale-[30%] group-hover/dtthumb:scale-105 group-hover/dtthumb:grayscale-0 transition-all duration-700 ease-out" fallback={<NoThumbnail className="w-full h-full object-cover grayscale-[30%] group-hover/dtthumb:scale-105 group-hover/dtthumb:grayscale-0 transition-all duration-700 ease-out" />} />
                                             {song.youtube_id && (
                                                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/dtthumb:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -398,13 +319,13 @@ export default function RankingTable({ songs, mode, sort = 'total', showRank = t
                                         </div>
                                     </td>
                                     <td className="py-4 pl-2 pr-4 text-ellipsis overflow-hidden">
-                                        <Link target={openInNewTab ? "_blank" : undefined} href={`/song/${song.id}`} className="font-bold text-white text-base mb-1.5 line-clamp-1 hover:text-[var(--gold)] transition-colors tracking-wide w-full block" title={getSongName(song) ?? ""}>
-                                            {getSongName(song)}
+                                        <Link target={openInNewTab ? "_blank" : undefined} href={`/song/${song.id}`} className="font-bold text-white text-base mb-1.5 line-clamp-1 hover:text-[var(--gold)] transition-colors tracking-wide w-full block" title={getSongTitle(song, locale)}>
+                                            {getSongTitle(song, locale)}
                                         </Link>
                                         <div className="flex flex-col gap-1.5 w-full">
                                             <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-2 min-w-0 w-full">
                                                 <div className="w-[72px] flex-shrink-0">
-                                                    {formatSongType(song.song_type)}
+                                                    <SongTypeBadge type={song.song_type} />
                                                 </div>
                                                 <div className="flex items-center gap-2 line-clamp-1 truncate min-w-0 flex-1">
                                                     {renderArtistList(song.artists)}

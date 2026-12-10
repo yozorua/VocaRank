@@ -13,23 +13,9 @@ import DeletePlaylistButton from '@/components/playlist/DeletePlaylistButton';
 import SharePlaylistButton from '@/components/playlist/SharePlaylistButton';
 import PlaylistSongList from '@/components/playlist/PlaylistSongList';
 import { INTERNAL_API_URL } from '@/lib/serverApi';
+import type { PlaylistSong } from '@/types';
 
 const API = INTERNAL_API_URL;
-
-type Song = {
-    song_id: number;
-    position: number;
-    name_english?: string | null;
-    name_japanese?: string | null;
-    name_romaji?: string | null;
-    youtube_id?: string | null;
-    niconico_id?: string | null;
-    niconico_thumb_url?: string | null;
-    artist_string?: string | null;
-    songwriter_string?: string | null;
-    vocalist_string?: string | null;
-    song_type?: string | null;
-};
 
 type Playlist = {
     id: number;
@@ -42,7 +28,7 @@ type Playlist = {
     total_duration_seconds?: number | null;
     favorite_count: number;
     is_favorited: boolean;
-    songs: Song[];
+    songs: PlaylistSong[];
     owner?: { id: number; name?: string | null; picture_url?: string | null };
 };
 

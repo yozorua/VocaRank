@@ -6,16 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { API_BASE_URL } from '@/lib/api';
 import ThumbnailImage from '@/components/ThumbnailImage';
-
-type SearchResult = {
-    id: number;
-    name_english?: string | null;
-    name_japanese?: string | null;
-    artist_string: string;
-    song_type?: string | null;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-};
+import { getSongTitle } from '@/lib/format';
+import SongTypeBadge from '@/components/SongTypeBadge';
+import type { SongSearchResult } from '@/types';
 
 type Props = {
     playlistId: number;
@@ -30,7 +23,7 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
     const router = useRouter();
     const locale = useLocale();
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState<SearchResult[]>([]);
+    const [results, setResults] = useState<SongSearchResult[]>([]);
     const [loading, setLoading] = useState(false);
     const [adding, setAdding] = useState<number | null>(null);
     const [addedIds, setAddedIds] = useState<Set<number>>(new Set(existingSongIds));
@@ -83,14 +76,6 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
         }
     };
 
-    const formatSongType = (type: string | null | undefined) => {
-        if (!type) return null;
-        if (type === 'Original') return <span className="text-[var(--cyan-subtle)] font-bold uppercase text-[9px] tracking-widest shrink-0">ORIGINAL</span>;
-        if (type === 'Cover') return <span className="text-[#E8954A] font-bold uppercase text-[9px] tracking-widest shrink-0">COVER</span>;
-        if (type === 'Remix') return <span className="text-[var(--gold)] font-bold uppercase text-[9px] tracking-widest shrink-0">REMIX</span>;
-        if (type === 'Remaster') return <span className="text-[#B284BE] font-bold uppercase text-[9px] tracking-widest shrink-0">REMASTER</span>;
-        return <span className="text-[var(--text-secondary)] font-bold uppercase text-[9px] tracking-widest shrink-0">{type.toUpperCase()}</span>;
-    };
 
     const clearSearch = () => {
         setQuery('');
@@ -132,9 +117,7 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
             {results.length > 0 && (
                 <div className="absolute top-full left-0 right-0 z-50 bg-[var(--bg-dark)] border border-[var(--hairline-strong)] shadow-2xl max-h-72 overflow-y-auto">
                     {results.map(song => {
-                        const title = (locale === 'ja' || locale === 'zh-TW')
-                            ? (song.name_japanese || song.name_english || '—')
-                            : (song.name_english || song.name_japanese || '—');
+                        const title = getSongTitle(song, locale) || '—';
                         const isAdded = addedIds.has(song.id);
                         // Replace comma separators with middle dot for producers display
                         const artistDisplay = song.artist_string?.replace(/, /g, ' · ') ?? '';
@@ -158,7 +141,7 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm text-white truncate">{title}</p>
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        {formatSongType(song.song_type)}
+                                        <SongTypeBadge type={song.song_type} className="text-[9px] shrink-0" />
                                         {song.song_type && artistDisplay && <span className="text-[var(--text-secondary)] opacity-30 text-[9px]">·</span>}
                                         <p className="text-xs text-[var(--text-secondary)] truncate">{artistDisplay}</p>
                                     </div>

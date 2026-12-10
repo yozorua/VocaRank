@@ -36,7 +36,7 @@ export default function Navbar() {
             <button
                 className="absolute top-5 right-5 z-[220] w-10 h-10 flex items-center justify-center text-[var(--text-secondary)] hover:text-white transition-colors"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close menu"
+                aria-label={t('close_menu')}
             >
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -111,7 +111,7 @@ export default function Navbar() {
                     <button
                         className="md:hidden z-[210] text-white p-2 relative w-10 h-10 flex flex-col items-center justify-center gap-[6px]"
                         onClick={() => setIsOpen(!isOpen)}
-                        aria-label="Toggle menu"
+                        aria-label={t('toggle_menu')}
                     >
                         <span className={`block w-6 h-[2px] bg-white rounded-full transition-all duration-300 ease-in-out ${isOpen ? 'rotate-45 translate-y-[8px]' : ''}`}></span>
                         <span className={`block w-6 h-[2px] bg-white rounded-full transition-all duration-300 ease-in-out ${isOpen ? 'opacity-0 translate-x-3' : ''}`}></span>

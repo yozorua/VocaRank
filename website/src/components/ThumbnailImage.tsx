@@ -1,53 +1,40 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { thumbnailCandidates, type ThumbnailSource, type YouTubeThumbSize } from '@/lib/media';
 
-type Props = {
-    youtubeId?: string | null;
-    niconicoThumb?: string | null;
+type Props = ThumbnailSource & {
     alt: string;
     className?: string;
+    /** YouTube sizes to try, in order (then the NicoNico thumbnails). */
+    sizes?: YouTubeThumbSize[];
+    /** Shown when there is no thumbnail or every URL failed. */
+    fallback?: ReactNode;
+    /** Zoom past the black bars YouTube bakes into hqdefault.jpg. */
+    zoomHqBars?: boolean;
+    loading?: 'lazy' | 'eager';
 };
 
-/**
- * Priority:
- * 1. YouTube hqdefault
- * 2. YouTube mqdefault
- * 3. Niconico thumbnail    (final fallback, even when youtube_id is present)
- */
-export default function ThumbnailImage({ youtubeId, niconicoThumb, alt, className }: Props) {
-    const buildSrc = () => {
-        if (youtubeId) return `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-        if (niconicoThumb) return niconicoThumb;
-        return null;
-    };
+/** A video thumbnail that moves to the next candidate URL when one fails to load. */
+export default function ThumbnailImage({ youtubeId, niconicoThumb, niconicoId, alt, className, sizes, fallback = null, zoomHqBars = true, loading }: Props) {
+    const candidates = thumbnailCandidates({ youtubeId, niconicoThumb, niconicoId }, sizes);
+    const key = candidates.join(' ');
+    const [failed, setFailed] = useState({ key, count: 0 });
+    const index = failed.key === key ? failed.count : 0;    // start over when the song changes
+    const src = candidates[index];
 
-    const [src, setSrc] = useState<string | null>(buildSrc);
+    if (!src) return <>{fallback}</>;
 
-    if (!src) return null;
-
-    const handleError = () => {
-        if (!youtubeId) return;
-        const hq = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-        const mq = `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`;
-
-        if (src === hq) setSrc(mq);
-        else if (src === mq && niconicoThumb) setSrc(niconicoThumb);
-    };
-
-    // YouTube's hqdefault.jpg has black bars baked into the top and bottom.
-    // We apply scale-[1.35] to zoom past the bars, but ONLY if it's the hqdefault image.
-    const isHqDefault = src?.includes('hqdefault.jpg');
-    const finalClassName = `${className || ''} ${isHqDefault ? 'scale-[1.35]' : ''}`.trim();
-
+    const zoom = zoomHqBars && src.includes('hqdefault.jpg') ? 'scale-[1.35]' : '';
     return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
             src={src}
             alt={alt}
-            className={finalClassName}
+            className={`${className || ''} ${zoom}`.trim()}
             style={{ objectFit: 'cover' }}
-            onError={handleError}
+            loading={loading}
+            onError={() => setFailed({ key, count: index + 1 })}
         />
     );
 }

@@ -5,38 +5,22 @@ import { useRouter } from 'next/navigation';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import { API_BASE_URL } from '@/lib/api';
 import { Link } from '@/i18n/navigation';
-
-type Song = {
-    song_id: number;
-    position: number;
-    name_english?: string | null;
-    name_japanese?: string | null;
-    name_romaji?: string | null;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-    songwriter_string?: string | null;
-    artist_string?: string | null;
-    vocalist_string?: string | null;
-    song_type?: string | null;
-};
+import { getSongTitle } from '@/lib/format';
+import SongTypeBadge from '@/components/SongTypeBadge';
+import type { PlaylistSong } from '@/types';
+import { useTranslations } from 'next-intl';
 
 type Props = {
-    songs: Song[];
+    songs: PlaylistSong[];
     playlistId: number;
     apiToken: string;
     locale: string;
     isOwner: boolean;
 };
 
-const TYPE_COLORS: Record<string, string> = {
-    Original: 'text-[var(--cyan-subtle)]',
-    Cover: 'text-[#E8954A]',
-    Remix: 'text-[var(--gold)]',
-    Remaster: 'text-[#B284BE]',
-};
-
 export default function PlaylistSongList({ songs: initialSongs, playlistId, apiToken, locale, isOwner }: Props) {
-    const [songs, setSongs] = useState<Song[]>(initialSongs);
+    const t = useTranslations('Playlist');
+    const [songs, setSongs] = useState<PlaylistSong[]>(initialSongs);
     const [removing, setRemoving] = useState<number | null>(null);
     const router = useRouter();
 
@@ -116,7 +100,7 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
         }
     }, [playlistId, apiToken]);
 
-    const saveOrder = useCallback(async (ordered: Song[]) => {
+    const saveOrder = useCallback(async (ordered: PlaylistSong[]) => {
         try {
             await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs/reorder`, {
                 method: 'PATCH',
@@ -152,21 +136,11 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
         saveOrder(next);
     };
 
-    const typeEl = (songType: string | null | undefined) => {
-        if (!songType) return null;
-        return (
-            <span className={`${TYPE_COLORS[songType] ?? 'text-[var(--text-secondary)]'} font-bold uppercase text-[10px] tracking-widest`}>
-                {songType.toUpperCase()}
-            </span>
-        );
-    };
 
     return (
         <div className="divide-y divide-[var(--hairline)]">
             {songs.map((song, idx) => {
-                const title = (locale === 'ja' || locale === 'zh-TW')
-                    ? (song.name_japanese || song.name_english || song.name_romaji || '—')
-                    : (song.name_english || song.name_japanese || song.name_romaji || '—');
+                const title = getSongTitle(song, locale) || '—';
                 const isDragOver = dragOver === idx;
 
                 return (
@@ -210,7 +184,7 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
                             <div className="w-24 h-16 bg-white/5 border border-[var(--hairline)] shrink-0" />
                         )}
 
-                        {/* Song Info */}
+                        {/* PlaylistSong Info */}
                         <Link
                             href={`/song/${song.song_id}`}
                             className="flex-1 min-w-0 group/title"
@@ -220,7 +194,7 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
                             <p className="font-bold text-white text-base line-clamp-1 group-hover/title:text-[var(--gold)] transition-colors tracking-wide mb-1.5">{title}</p>
                             <div className="flex flex-col gap-1">
                                 <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-2 min-w-0">
-                                    <div className="w-[72px] flex-shrink-0">{typeEl(song.song_type)}</div>
+                                    <div className="w-[72px] flex-shrink-0"><SongTypeBadge type={song.song_type} /></div>
                                     <div className="truncate min-w-0">{song.songwriter_string || song.artist_string}</div>
                                 </div>
                                 {song.vocalist_string && (
@@ -244,7 +218,7 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
                             <button
                                 onClick={e => { e.stopPropagation(); removeSong(song.song_id); }}
                                 disabled={removing === song.song_id}
-                                title="Remove from playlist"
+                                title={t('remove_from_playlist')}
                                 className="shrink-0 p-1.5 text-[var(--text-secondary)] hover:text-red-400 disabled:opacity-30 transition-colors opacity-0 group-hover:opacity-100"
                             >
                                 {removing === song.song_id

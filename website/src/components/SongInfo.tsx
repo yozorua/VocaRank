@@ -3,41 +3,15 @@ import { useLocale, useTranslations } from 'next-intl';
 import FavoriteButton from './FavoriteButton';
 import AddToPlaylistButton from './AddToPlaylistButton';
 import MoodVoting from './MoodVoting';
+import { formatDate, formatDuration, getSongTitle } from '@/lib/format';
+import { niconicoWatchUrl, youtubeWatchUrl } from '@/lib/media';
 
 export default function SongInfo({ song }: { song: SongDetail }) {
     const t = useTranslations('SongDetail');
     const locale = useLocale();
 
-    // Select title based on locale (fallback to English)
-    const displayTitle = locale === 'ja' || locale === 'zh-TW'
-        ? (song.name_japanese || song.name_romaji || song.name_english)
-        : (song.name_english || song.name_romaji || song.name_japanese);
+    const displayTitle = getSongTitle(song, locale);
 
-    // Format date as YYYY/MM/DD explicitly
-    const formatDate = (dateString: string | null | undefined) => {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}/${m}/${d}`;
-    };
-
-    // Format duration MM:SS
-    const formatDuration = (seconds: number | null | undefined) => {
-        if (!seconds) return '-';
-        const m = Math.floor(seconds / 60);
-        const s = String(seconds % 60).padStart(2, '0');
-        return `${m}:${s}`;
-    };
-
-    // Get original song name
-    const getOriginalSongName = () => {
-        if (!song.original_song) return null;
-        return (locale === 'ja' || locale === 'zh-TW')
-            ? song.original_song.name_japanese || song.original_song.name_romaji || song.original_song.name_english
-            : song.original_song.name_english || song.original_song.name_romaji || song.original_song.name_japanese;
-    };
 
     return (
         <div className="relative py-12 md:py-16 border-y border-[var(--hairline)] mb-10 overflow-hidden">
@@ -102,7 +76,7 @@ export default function SongInfo({ song }: { song: SongDetail }) {
                             <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] mb-2">
                                 {t('duration')}
                             </span>
-                            <span className="font-sans text-xl font-bold text-gray-300 tracking-wider leading-none">{formatDuration(song.length_seconds)}</span>
+                            <span className="font-sans text-xl font-bold text-gray-300 tracking-wider leading-none">{song.length_seconds ? formatDuration(song.length_seconds) : '-'}</span>
                         </div>
 
                         {/* Original Song Cell (Conditional) */}
@@ -115,7 +89,7 @@ export default function SongInfo({ song }: { song: SongDetail }) {
                                     href={`/song/${song.original_song.id}`}
                                     className="font-sans font-bold text-xl text-gray-300 truncate group-hover/orig:text-[var(--vermilion)] transition-colors leading-none"
                                 >
-                                    {getOriginalSongName()}
+                                    {song.original_song && getSongTitle(song.original_song, locale)}
                                 </a>
                             ) : (
                                 <span className="font-sans font-bold text-xl text-[var(--text-secondary)] leading-none">-</span>
@@ -199,7 +173,7 @@ export default function SongInfo({ song }: { song: SongDetail }) {
                     <div className="flex flex-col gap-6">
                         {/* YouTube Card */}
                         <a
-                            href={song.youtube_id ? `https://www.youtube.com/watch?v=${song.youtube_id}` : '#'}
+                            href={song.youtube_id ? youtubeWatchUrl(song.youtube_id) : '#'}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`
@@ -224,7 +198,7 @@ export default function SongInfo({ song }: { song: SongDetail }) {
 
                         {/* Niconico Card */}
                         <a
-                            href={song.niconico_id ? `https://www.nicovideo.jp/watch/${song.niconico_id}` : '#'}
+                            href={song.niconico_id ? niconicoWatchUrl(song.niconico_id) : '#'}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={`

@@ -7,16 +7,9 @@ import { API_BASE_URL } from '@/lib/api';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
-
-type SearchResult = {
-    id: number;
-    name_english?: string | null;
-    name_japanese?: string | null;
-    name_romaji?: string | null;
-    artist_string: string;
-    youtube_id?: string | null;
-    niconico_thumb_url?: string | null;
-};
+import { getSongTitle } from '@/lib/format';
+import { COVER_IMAGE_TYPES, MAX_IMAGE_BYTES, cropImage, normalizeOrientation, readFileAsDataURL } from '@/lib/imageCrop';
+import type { SongSearchResult } from '@/types';
 
 export default function NewPlaylistPage() {
     const { data: session, status } = useSession();
@@ -28,7 +21,7 @@ export default function NewPlaylistPage() {
     const [title, setTitle] = useState('');
     const [desc, setDesc] = useState('');
     const [isPublic, setIsPublic] = useState(1);
-    const [songs, setSongs] = useState<SearchResult[]>([]);
+    const [songs, setSongs] = useState<SongSearchResult[]>([]);
 
     const [coverFile, setCoverFile] = useState<File | null>(null);
     const [coverPreview, setCoverPreview] = useState<string | null>(null);
@@ -43,11 +36,9 @@ export default function NewPlaylistPage() {
     const [croppedAreaPixels, setCroppedAreaPixels] = useState<any>(null);
     const [isCropApplying, setIsCropApplying] = useState(false);
 
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-    const MAX_SIZE = 5 * 1024 * 1024;
 
     const [query, setQuery] = useState('');
-    const [results, setResults] = useState<SearchResult[]>([]);
+    const [results, setResults] = useState<SongSearchResult[]>([]);
     const [searching, setSearching] = useState(false);
     const [saving, setSaving] = useState(false);
     const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
@@ -61,7 +52,7 @@ export default function NewPlaylistPage() {
         if (stored) {
             localStorage.removeItem('vocarank_pending_playlist');
             try {
-                const parsed = JSON.parse(stored) as SearchResult[];
+                const parsed = JSON.parse(stored) as SongSearchResult[];
                 if (Array.isArray(parsed) && parsed.length > 0) {
                     setSongs(parsed);
                     return;
@@ -80,13 +71,13 @@ export default function NewPlaylistPage() {
         if (ids.length === 0) return;
         setPreloading(true);
         (async () => {
-            const results: SearchResult[] = [];
+            const results: SongSearchResult[] = [];
             for (const id of ids) {
                 try {
                     const r = await fetch(`${API_BASE_URL}/songs/${id}`);
                     if (r.ok) {
                         const data = await r.json();
-                        if (data) results.push(data as SearchResult);
+                        if (data) results.push(data as SongSearchResult);
                     }
                 } catch {
                     // skip failed individual fetches
@@ -98,53 +89,13 @@ export default function NewPlaylistPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const readFileAsDataURL = (file: File): Promise<string> =>
-        new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-        });
-
-    const normalizeOrientation = (dataUrl: string): Promise<string> =>
-        new Promise((resolve, reject) => {
-            const img = new window.Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) { resolve(dataUrl); return; }
-                ctx.drawImage(img, 0, 0, img.width, img.height);
-                resolve(canvas.toDataURL('image/jpeg', 0.95));
-            };
-            img.onerror = () => reject(new Error('Image load failed'));
-            img.src = dataUrl;
-        });
-
-    const getCroppedImg = (src: string, pixelCrop: any): Promise<Blob | null> =>
-        new Promise((resolve, reject) => {
-            const image = new window.Image();
-            image.onload = () => {
-                const canvas = document.createElement('canvas');
-                canvas.width = 512;
-                canvas.height = 512;
-                const ctx = canvas.getContext('2d');
-                if (!ctx) { resolve(null); return; }
-                ctx.drawImage(image, pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height, 0, 0, 512, 512);
-                canvas.toBlob((blob) => { if (blob) resolve(blob); else reject(new Error('Canvas is empty')); }, 'image/jpeg', 0.95);
-            };
-            image.onerror = () => reject(new Error('Image load failed'));
-            image.src = src;
-        });
-
     const validateAndSetCover = async (file: File) => {
         setCoverError(null);
-        if (!ALLOWED_TYPES.includes(file.type)) {
+        if (!COVER_IMAGE_TYPES.includes(file.type)) {
             setCoverError(t('cover_error_type'));
             return;
         }
-        if (file.size > MAX_SIZE) {
+        if (file.size > MAX_IMAGE_BYTES) {
             setCoverError(t('cover_error_size'));
             return;
         }
@@ -187,7 +138,7 @@ export default function NewPlaylistPage() {
         if (!imageSrc || !croppedAreaPixels) return;
         setIsCropApplying(true);
         try {
-            const blob = await getCroppedImg(imageSrc, croppedAreaPixels);
+            const blob = await cropImage(imageSrc, croppedAreaPixels, 512, 512);
             if (!blob) return;
             const file = new File([blob], 'cover.jpg', { type: 'image/jpeg' });
             setCoverFile(file);
@@ -216,7 +167,7 @@ export default function NewPlaylistPage() {
         }, 350));
     };
 
-    const addSong = (song: SearchResult) => {
+    const addSong = (song: SongSearchResult) => {
         if (songs.find(s => s.id === song.id)) return;
         setSongs(prev => [...prev, song]);
         setQuery('');
@@ -456,7 +407,7 @@ export default function NewPlaylistPage() {
                                 {results.length > 0 && (
                                     <div className="absolute top-full left-0 right-0 z-50 bg-[var(--bg-dark)] border border-[var(--hairline-strong)] shadow-2xl max-h-60 overflow-y-auto">
                                         {results.map(song => {
-                                            const songTitle = song.name_japanese || song.name_english || '—';
+                                            const songTitle = getSongTitle(song, locale) || '—';
                                             const already = !!songs.find(s => s.id === song.id);
                                             return (
                                                 <button key={song.id} onClick={() => addSong(song)} disabled={already}
@@ -495,7 +446,7 @@ export default function NewPlaylistPage() {
                             {songs.length > 0 && (
                                 <div className="flex flex-col divide-y divide-[var(--hairline)] border border-[var(--hairline)]">
                                     {songs.map((song, idx) => {
-                                        const songTitle = song.name_japanese || song.name_english || '—';
+                                        const songTitle = getSongTitle(song, locale) || '—';
                                         return (
                                             <div key={song.id} className="flex items-center gap-4 px-5 py-3.5">
                                                 <span className="font-mono text-xs text-[var(--text-secondary)] w-6 text-right shrink-0 tabular-nums opacity-50">{idx + 1}</span>

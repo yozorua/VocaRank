@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 interface Props {
     defaultValue: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function SearchPageInputClient({ defaultValue, placeholder }: Props) {
+    const t = useTranslations('SearchPage');
     const [query, setQuery] = useState(defaultValue);
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -47,7 +49,7 @@ export default function SearchPageInputClient({ defaultValue, placeholder }: Pro
                     type="button"
                     onClick={() => setQuery('')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-white transition-colors p-1"
-                    aria-label="Clear"
+                    aria-label={t('clear')}
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                         <line x1="18" y1="6" x2="6" y2="18" />

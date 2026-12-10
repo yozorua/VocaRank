@@ -1,20 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from '@/i18n/navigation';
-
-type SongRow = {
-    id: number;
-    name_japanese: string | null;
-    name_english: string | null;
-    name_romaji: string | null;
-    artist_string: string;
-    artists?: { name: string }[] | null;
-    increment_total: number;
-    increment_niconico?: number;
-    niconico_thumb_url?: string | null;
-    youtube_id?: string | null;
-};
+import { getSongTitle } from '@/lib/format';
+import type { YouTubeThumbSize } from '@/lib/media';
+import ThumbnailImage from './ThumbnailImage';
+import type { SongRow } from '@/types';
 
 type Props = {
     songs: SongRow[];
@@ -28,27 +19,7 @@ const CARD_W_PX = 640;  // desktop landscape width (4:3 with 480px height)
 const CARD_H_PX = 480;   // taller cards
 const INTERVAL_MS = 8000;
 
-/** Podium-specific thumbnail: maxresdefault → hqdefault → mqdefault → niconico */
-function PodiumImage({ youtubeId, niconicoThumb, alt }: { youtubeId?: string | null; niconicoThumb?: string | null; alt: string }) {
-    const buildSrc = () => {
-        if (youtubeId) return `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`;
-        if (niconicoThumb) return niconicoThumb;
-        return null;
-    };
-    const [src, setSrc] = useState<string | null>(buildSrc);
-    if (!src) return <div className="absolute inset-0 bg-[var(--bg-panel)]" />;
-    const handleError = () => {
-        if (!youtubeId) return;
-        const max = `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`;
-        const hq = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-        const mq = `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`;
-        if (src === max) setSrc(hq);
-        else if (src === hq) setSrc(mq);
-        else if (src === mq && niconicoThumb) setSrc(niconicoThumb);
-    };
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} className="absolute inset-0 w-full h-full object-cover" onError={handleError} />;
-}
+const PODIUM_THUMB_SIZES: YouTubeThumbSize[] = ['maxresdefault', 'hqdefault', 'mqdefault'];
 
 /**
  * Infinite-scroll podium carousel.
@@ -58,12 +29,6 @@ function PodiumImage({ youtubeId, niconicoThumb, alt }: { youtubeId?: string | n
  * When we reach the end of the middle copy, instantly (no animation) jump to the same logical
  * position in the middle of the tripled list — seamless loop.
  */
-function getSongTitle(song: SongRow, locale: string): string {
-    if (locale === 'ja' || locale === 'zh-TW') {
-        return song.name_japanese || song.name_romaji || song.name_english || '—';
-    }
-    return song.name_english || song.name_romaji || song.name_japanese || '—';
-}
 
 export default function PodiumScroll({ songs, locale }: Props) {
     const n = songs.length;
@@ -182,7 +147,7 @@ export default function PodiumScroll({ songs, locale }: Props) {
         >
             {tripled.map((song, triIdx) => {
                 const rank = (triIdx % n) + 1;
-                const title = getSongTitle(song, locale);
+                const title = getSongTitle(song, locale) || '—';
                 const artistLabel = song.artists?.map(a => a.name).join(' · ') || song.artist_string?.replace(/, /g, ' · ');
 
                 return (
@@ -198,7 +163,7 @@ export default function PodiumScroll({ songs, locale }: Props) {
                             border: `1px solid ${rank <= 3 ? `${rankColor(rank)}50` : 'var(--hairline)'}`,
                         }}
                     >
-                        <PodiumImage youtubeId={song.youtube_id} niconicoThumb={song.niconico_thumb_url} alt={title} />
+                        <ThumbnailImage youtubeId={song.youtube_id} niconicoThumb={song.niconico_thumb_url} alt={title} sizes={PODIUM_THUMB_SIZES} zoomHqBars={false} className="absolute inset-0 w-full h-full object-cover" fallback={<div className="absolute inset-0 bg-[var(--bg-panel)]" />} />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
                         <span
                             className="absolute top-3 left-4 font-black text-2xl select-none drop-shadow-lg"
