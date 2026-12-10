@@ -10,9 +10,7 @@ Everything runs in SQL to avoid shipping 900K rows of JSON to Python.
 """
 import psycopg2
 import os
-from dotenv import load_dotenv
-
-load_dotenv()
+from vocarank import config
 
 
 MAY20_TARGET   = "2026-05-20T00:01:00+00:00"
@@ -90,7 +88,7 @@ def build_query(win_lo: str, win_hi: str, order_expr: str, fallback_date: str) -
 
 
 def main():
-    conn = psycopg2.connect(os.environ["DATABASE_URL"])
+    conn = psycopg2.connect(config.DATABASE_URL)
     cur = conn.cursor()
 
     # May 20: closest entry to 00:01 UTC in the ±6h window around midnight

@@ -12,8 +12,9 @@ import AddSongToPlaylist from '@/components/playlist/AddSongToPlaylist';
 import DeletePlaylistButton from '@/components/playlist/DeletePlaylistButton';
 import SharePlaylistButton from '@/components/playlist/SharePlaylistButton';
 import PlaylistSongList from '@/components/playlist/PlaylistSongList';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
-const API = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = INTERNAL_API_URL;
 
 type Song = {
     song_id: number;

@@ -12,3 +12,7 @@ __pycache__/
 api/static
 CLAUDE.md
 .claudeignore
+# VocaDB data dump (large, re-downloadable)
+database/vocadb_dump/
+# Archived data exports (large)
+database/archive/

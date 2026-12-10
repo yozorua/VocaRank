@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
 import LiveDetailClient from './LiveDetailClient';
 import type { Metadata } from 'next';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     }
 }
 
-const API = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = INTERNAL_API_URL;
 
 async function fetchLive(slug: string) {
     try {

@@ -214,7 +214,7 @@ def get_artist_songs(
     Get songs associated with a specific artist.
     """
     from sqlalchemy import text
-    from ..utils import extract_pvs, get_artists_for_songs
+    from ..utils import niconico_thumbs, get_artists_for_songs
     
     order_clause = "total_views DESC"
     if sort_by == 'publish_date':
@@ -228,7 +228,8 @@ def get_artist_songs(
             (s.youtube_views + s.niconico_views) as total_views,
             s.youtube_views,
             s.niconico_views,
-            s.pv_data,
+            s.primary_youtube_id,
+            s.primary_niconico_id,
             s.song_type,
             s.publish_date
         FROM songs s
@@ -248,11 +249,12 @@ def get_artist_songs(
     # 2. Enrich with all artists for these songs (to show "feat. X" etc.)
     song_ids = [row[0] for row in results]
     artists_map = get_artists_for_songs(db, song_ids)
+    thumbs = niconico_thumbs(db, [(row[0], row[8]) for row in results])
     
     response = []
     for row in results:
         sid = row[0]
-        yt_id, nico_id, nico_thumb = extract_pvs(row[7])
+        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
         
         am = artists_map.get(sid, {'producers': [], 'vocalists': []})
         
@@ -276,8 +278,8 @@ def get_artist_songs(
             youtube_id=yt_id,
             niconico_id=nico_id,
             niconico_thumb_url=nico_thumb,
-            song_type=row[8],
-            publish_date=row[9],
+            song_type=row[9],
+            publish_date=row[10],
             artist_string=artist_string,
             vocaloid_string=vocaloid_string,
             artists=producers,

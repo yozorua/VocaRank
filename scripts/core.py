@@ -13,21 +13,13 @@ API_BASE = "https://vocadb.net/api"
 YOUTUBE_API_URL = "https://www.googleapis.com/youtube/v3/videos"
 NICONICO_API_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
 USER_AGENT = "VocaRank/1.0"
-SYNTH_TYPES = (
-    'Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO',
-    'AIVOICE', 'VOICEVOX', 'NewType', 'Voiceroid', 'ACEVirtualSinger',
-    'VoiSona', 'OtherVoiceSynthesizer'
-)
+from vocarank.synth import SYNTH_TYPES  # noqa: E402,F401 (re-exported)
 
 
 def get_db_connection() -> psycopg2.extensions.connection:
     """Gets a PostgreSQL connection safely configured."""
-    # Read the same environment variable as api/database.py
-    from dotenv import load_dotenv
-    load_dotenv()
-    # Fallback to local vocarank db if not present
-    db_url = os.getenv("DATABASE_URL", "postgresql://vocarank:password@localhost/vocarank")
-    conn = psycopg2.connect(db_url)
+    from vocarank import config
+    conn = psycopg2.connect(config.DATABASE_URL)
     return conn
 
 def setup_database_schema(conn: psycopg2.extensions.connection):

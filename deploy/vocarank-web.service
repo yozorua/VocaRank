@@ -1,0 +1,23 @@
+[Unit]
+Description=VocaRank Next.js frontend
+After=network-online.target vocarank-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yozorua
+Group=yozorua
+WorkingDirectory=/home/yozorua/VocaRank/website
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# Node path is pinned to the nvm install; update both lines below after an nvm node upgrade.
+Environment=PATH=/home/yozorua/.nvm/versions/node/v24.13.1/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/yozorua/.nvm/versions/node/v24.13.1/bin/node /home/yozorua/VocaRank/website/node_modules/next/dist/bin/next start
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vocarank-web
+
+[Install]
+WantedBy=multi-user.target

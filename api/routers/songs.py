@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, defer
 from sqlalchemy import text
 from ..database import get_db
 from .. import models, schemas
-from ..utils import extract_pvs, get_artists_for_songs
+from ..utils import niconico_thumbs, get_artists_for_songs
+from vocarank.view_history import build_history
 from typing import List, Optional
 
 router = APIRouter(
@@ -42,7 +43,8 @@ def search_songs(
             (s.youtube_views + s.niconico_views) as total_views,
             s.youtube_views,
             s.niconico_views,
-            s.pv_data,
+            s.primary_youtube_id,
+            s.primary_niconico_id,
             s.song_type,
             s.publish_date
         FROM songs s
@@ -137,11 +139,12 @@ def search_songs(
     
     song_ids = [row[0] for row in results]
     artists_map = get_artists_for_songs(db, song_ids)
+    thumbs = niconico_thumbs(db, [(row[0], row[8]) for row in results])
     
     response = []
     for row in results:
         sid = row[0]
-        yt_id, nico_id, nico_thumb = extract_pvs(row[7])
+        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
         
         am = artists_map.get(sid, {'producers': [], 'vocalists': []})
         
@@ -165,8 +168,8 @@ def search_songs(
             youtube_id=yt_id,
             niconico_id=nico_id,
             niconico_thumb_url=nico_thumb,
-            song_type=row[8],
-            publish_date=row[9],
+            song_type=row[9],
+            publish_date=row[10],
             artist_string=artist_string,
             vocaloid_string=vocaloid_string,
             artists=producers,
@@ -195,7 +198,8 @@ def get_songs_batch(
             (s.youtube_views + s.niconico_views) AS total_views,
             s.youtube_views,
             s.niconico_views,
-            s.pv_data,
+            s.primary_youtube_id,
+            s.primary_niconico_id,
             s.song_type,
             s.publish_date
         FROM songs s
@@ -208,11 +212,12 @@ def get_songs_batch(
     ordered = [row_map[i] for i in id_list if i in row_map]
 
     artists_map = get_artists_for_songs(db, [r[0] for r in ordered])
+    thumbs = niconico_thumbs(db, [(r[0], r[8]) for r in ordered])
 
     response = []
     for row in ordered:
         sid = row[0]
-        yt_id, nico_id, nico_thumb = extract_pvs(row[7])
+        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
         am = artists_map.get(sid, {'producers': [], 'vocalists': []})
         producers = am.get('producers', [])
         vocalists = am.get('vocalists', [])
@@ -221,7 +226,7 @@ def get_songs_batch(
             name_english=row[1], name_japanese=row[2], name_romaji=row[3],
             total_views=row[4], views_youtube=row[5], views_niconico=row[6],
             youtube_id=yt_id, niconico_id=nico_id, niconico_thumb_url=nico_thumb,
-            song_type=row[8], publish_date=row[9],
+            song_type=row[9], publish_date=row[10],
             artist_string=" · ".join([p['name'] for p in producers]) if producers else "Unknown",
             vocaloid_string=" · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown",
             artists=producers, vocalists=vocalists,
@@ -234,7 +239,11 @@ def get_song(song_id: int, db: Session = Depends(get_db)):
     """
     Get detailed information for a specific song.
     """
-    song = db.query(models.Song).options(joinedload(models.Song.introduction_editor)).filter(models.Song.id == song_id).first()
+    # The legacy JSON columns can be megabytes per song: never load them here.
+    song = db.query(models.Song).options(
+        joinedload(models.Song.introduction_editor),
+        defer(models.Song.pv_data), defer(models.Song.youtube_history), defer(models.Song.niconico_history),
+    ).filter(models.Song.id == song_id).first()
     if not song:
         raise HTTPException(status_code=404, detail="Song not found")
 
@@ -249,11 +258,20 @@ def get_song(song_id: int, db: Session = Depends(get_db)):
     artist_string = ", ".join([p['name'] for p in producers]) if producers else "Unknown"
     vocaloid_string = ", ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
     
-    yt_id, nico_id, nico_thumb = extract_pvs(song.pv_data)
+    yt_id, nico_id = song.primary_youtube_id, song.primary_niconico_id
+    nico_thumb = niconico_thumbs(db, [(song.id, nico_id)]).get(song.id)
+    history = build_history(
+        db.execute(text("SELECT service, day, sample_secs, views FROM view_samples WHERE song_id = :id"),
+                   {"id": song_id}).fetchall(),
+        db.execute(text("SELECT day, youtube_views, niconico_views FROM view_snapshots WHERE song_id = :id"),
+                   {"id": song_id}).fetchall(),
+    )
 
     original_song_data = None
     if song.original_song_id:
-        original = db.query(models.Song).filter(models.Song.id == song.original_song_id).first()
+        original = db.query(models.Song).options(
+            defer(models.Song.pv_data), defer(models.Song.youtube_history), defer(models.Song.niconico_history),
+        ).filter(models.Song.id == song.original_song_id).first()
         if original:
             original_song_data = schemas.SongList(
                 id=original.id,
@@ -294,8 +312,8 @@ def get_song(song_id: int, db: Session = Depends(get_db)):
         youtube_id=yt_id,
         niconico_id=nico_id,
         niconico_thumb_url=nico_thumb,
-        youtube_history=song.youtube_history,
-        niconico_history=song.niconico_history,
+        youtube_history=history['Youtube'],
+        niconico_history=history['NicoNicoDouga'],
         mood_votes=mood_votes,
         introduction=song.introduction,
         introduction_en=song.introduction_en,

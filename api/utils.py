@@ -4,42 +4,21 @@ from typing import List, Dict, Optional
 import json
 
 
-SYNTH_TYPES = (
-    'Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO',
-    'AIVOICE', 'VOICEVOX', 'NewType', 'Voiceroid', 'ACEVirtualSinger',
-    'VoiSona', 'OtherVoiceSynthesizer'
-)
+from vocarank.synth import SYNTH_TYPES, RANKING_SYNTH_TYPES  # noqa: F401 (re-exported)
 
-# Stricter set used for the vocaloid_only rankings filter.
-# OtherVoiceSynthesizer is intentionally excluded — it's a catch-all that
-# includes non-vocaloid tools (e.g. Delay Lama) that shouldn't appear in
-# vocaloid-only rankings.
-RANKING_SYNTH_TYPES = tuple(t for t in SYNTH_TYPES if t != 'OtherVoiceSynthesizer')
+def niconico_thumbs(db: Session, songs) -> Dict[int, Optional[str]]:
+    """{song_id: thumb_url} of each song's primary NicoNico PV, from song_pvs.
+    songs: iterable of (song_id, primary_niconico_id). The primary NicoNico PV is the
+    first one in the song's PV list, so this is the thumbUrl the API used to read from pv_data."""
+    wanted = {sid: nico for sid, nico in songs if nico}
+    if not wanted:
+        return {}
+    rows = db.execute(text("""
+        SELECT song_id, pv_id, thumb_url FROM song_pvs
+        WHERE song_id = ANY(:ids) AND service = 'NicoNicoDouga'
+    """), {"ids": list(wanted)}).fetchall()
+    return {sid: thumb for sid, pv_id, thumb in rows if wanted.get(sid) == pv_id}
 
-def extract_pvs(pv_data_json: str):
-    """Parses PV data and returns (youtube_id, niconico_id, niconico_thumb_url)."""
-    yt_id, yt_id_fallback, nico_id, niconico_thumb_url = None, None, None, None
-    try:
-        if not pv_data_json:
-            return None, None, None
-        pvs = json.loads(pv_data_json)
-        if isinstance(pvs, list):
-            for pv in pvs:
-                service = pv.get('service')
-                if service == 'Youtube':
-                    # Deprioritize YouTube Music auto-generated topic channels
-                    is_topic = (pv.get('author') or '').endswith('- Topic')
-                    if is_topic:
-                        if not yt_id_fallback:
-                            yt_id_fallback = pv.get('pvId')
-                    elif not yt_id:
-                        yt_id = pv.get('pvId')
-                elif service == 'NicoNicoDouga' and not nico_id:
-                    nico_id = pv.get('pvId')
-                    niconico_thumb_url = pv.get('thumbUrl')
-    except:
-        pass
-    return yt_id or yt_id_fallback, nico_id, niconico_thumb_url
 
 def get_artists_for_songs(db: Session, song_ids: List[int]) -> Dict[int, Dict[str, List[Dict]]]:
     """

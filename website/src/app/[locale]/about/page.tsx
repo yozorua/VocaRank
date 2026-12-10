@@ -3,13 +3,14 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import type { Metadata } from 'next';
 import AboutClient from './AboutClient';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations('About');
     return { title: t('title') };
 }
 
-const API = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = INTERNAL_API_URL;
 
 async function fetchJSON(path: string, fallback: unknown) {
     try {

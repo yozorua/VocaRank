@@ -1,11 +1,18 @@
-requests
-fastapi
-uvicorn
-SQLAlchemy
-python-dotenv
-cachetools
-google-auth
-google-auth-httplib2
-PyJWT
-networkx
-psycopg2-binary
+# Runtime dependencies for the API (api/) and data scripts (scripts/).
+# Pinned to the exact versions running in production on 2026-12-10, so builds are reproducible.
+# Upgrade deliberately: change a version here, run `pytest`, then deploy.
+fastapi==0.101.0
+starlette==0.27.0
+pydantic==1.10.14          # v1 API (validator) is used in api/schemas.py; v2 needs code changes
+uvicorn==0.27.1
+SQLAlchemy==2.0.46
+psycopg2-binary==2.9.11
+python-dotenv==1.0.1
+cachetools==7.0.1
+requests==2.31.0
+google-auth==2.48.0
+google-auth-httplib2==0.3.0
+PyJWT==2.7.0
+networkx==3.6.1
+Pillow==12.1.1             # avatar processing in api/routers/auth.py
+pytz==2024.1               # used by api/routers/statistics.py and scripts

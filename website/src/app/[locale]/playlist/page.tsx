@@ -18,8 +18,9 @@ import { Link } from '@/i18n/navigation';
 import PlaylistSearchSection from '@/components/playlist/PlaylistSearchSection';
 import OfficialLivesSection from '@/components/playlist/OfficialLivesSection';
 import CollapsiblePlaylistSection from '@/components/playlist/CollapsiblePlaylistSection';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
-const API = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = INTERNAL_API_URL;
 
 async function fetchPublicPlaylists() {
     try {

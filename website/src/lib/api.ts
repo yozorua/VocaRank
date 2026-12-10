@@ -1,9 +1,10 @@
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 const getBaseUrl = () => {
     if (typeof window !== 'undefined') {
         return process.env.NEXT_PUBLIC_API_URL || '/api';
     }
     // Server-side
-    return process.env.API_URL_INTERNAL || 'http://localhost:8000';
+    return INTERNAL_API_URL;
 };
 export const API_BASE_URL = getBaseUrl();
 

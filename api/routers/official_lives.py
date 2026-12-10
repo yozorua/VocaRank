@@ -75,31 +75,14 @@ def get_live_playlists(slug: str, db: Session = Depends(get_db)):
     if not live:
         raise HTTPException(status_code=404, detail="Official live not found")
 
-    import json
-
-    def _pv_first(song: models.Song):
-        try:
-            return json.loads(song.pv_data or "[]")[0] if song.pv_data else {}
-        except Exception:
-            return {}
-
+    # The song's primary PVs, the same ones the song page and rankings use.
     def _youtube_id(song: models.Song):
-        try:
-            for pv in json.loads(song.pv_data or "[]"):
-                if pv.get("service") == "Youtube":
-                    return pv.get("pvId")
-        except Exception:
-            pass
-        return None
+        return song.primary_youtube_id
 
     def _niconico_thumb(song: models.Song):
-        try:
-            for pv in json.loads(song.pv_data or "[]"):
-                if pv.get("service") == "NicoNicoDouga":
-                    return pv.get("thumbUrl")
-        except Exception:
-            pass
-        return None
+        nico_id = song.primary_niconico_id
+        return next((pv.thumb_url for pv in song.pvs
+                     if pv.service == "NicoNicoDouga" and pv.pv_id == nico_id), None) if nico_id else None
 
     result = []
     sorted_playlists = sorted(live.playlists, key=lambda p: (p.live_display_order or 0, p.id))

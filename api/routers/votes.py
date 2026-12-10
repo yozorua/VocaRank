@@ -4,6 +4,7 @@ from ..database import get_db
 from .. import models, schemas
 from datetime import datetime
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 router = APIRouter(
     prefix="/votes",
@@ -36,7 +37,14 @@ def submit_vote(song_id: int, vote_in: schemas.SongVoteCreate, request: Request,
             created_at=datetime.utcnow().isoformat()
         )
         db.add(new_vote)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request from this IP voted first (unique song_id, ip_address): update that vote.
+            db.rollback()
+            db.query(models.SongVote).filter_by(song_id=song_id, ip_address=client_ip).update(
+                {"vote_type": vote_in.vote_type})
+            db.commit()
     
     counts = db.query(models.SongVote.vote_type, func.count(models.SongVote.id)).filter_by(song_id=song_id).group_by(models.SongVote.vote_type).all()
     mood_votes = {m: 0 for m in VALID_MOODS}

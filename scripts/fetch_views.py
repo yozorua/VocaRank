@@ -1,16 +1,19 @@
 import os
 import time
 import json
+import re
 import urllib.request
 import urllib.parse
 import urllib.error
 import argparse
 import datetime
-from dotenv import load_dotenv
 from typing import Dict, Any, List, Set, Tuple, Optional
+from psycopg2.extras import execute_values
 from .core import get_db_connection, log_message, YOUTUBE_API_URL, NICONICO_API_URL, USER_AGENT, get_utc_now_iso
 
-load_dotenv()
+from vocarank import config
+from vocarank.pvs import select_primary, write_song_pvs
+from vocarank.view_history import append_samples, prune_single_point_days
 
 class YouTubeQuotaExceeded(Exception):
     pass
@@ -37,26 +40,34 @@ class KeyManager:
             self.exhausted_indices.add(self.current_index)
             self.current_index = (self.current_index + 1) % len(self.keys)
 
+def _redact(url: str) -> str:
+    """Hide API keys before a URL is written to the log."""
+    return re.sub(r'([?&]key=)[^&]+', r'\1[REDACTED]', url)
+
 def make_request(url: str, headers: Dict[str, str] = {}, data: bytes = None) -> Dict[str, Any]:
     req = urllib.request.Request(url, headers=headers, data=data)
     try:
-        with urllib.request.urlopen(req) as response:
+        # Timeout matters: a hung request once kept a run (and its DB transaction) alive for 2 months.
+        with urllib.request.urlopen(req, timeout=30) as response:
             if response.status == 200:
                 content = response.read().decode('utf-8')
                 return json.loads(content)
     except urllib.error.HTTPError as e:
-        log_message("ERROR", f"HTTP Error {e.code} for {url}: {e.reason}")
+        log_message("ERROR", f"HTTP Error {e.code} for {_redact(url)}: {e.reason}")
         if e.code == 403:
              raise YouTubeQuotaExceeded(f"HTTP 403: {e.reason}")
     except Exception as e:
-        log_message("ERROR", f"Error fetching {url}: {e}")
+        log_message("ERROR", f"Error fetching {_redact(url)}: {e}")
     return None
 
-def fetch_youtube_views(video_ids: List[str], api_key: str) -> Tuple[Dict[str, int], bool]:
-    if not video_ids: return {}, False
-    if not api_key: return {}, False
+def fetch_youtube_views(video_ids: List[str], api_key: str) -> Tuple[Dict[str, int], bool, Set[str]]:
+    """(views by id, quota hit, ids whose batch got a valid answer). An id that was answered but
+    is missing from the views map is offline (deleted, private or blocked)."""
+    if not video_ids: return {}, False, set()
+    if not api_key: return {}, False, set()
         
     views_map = {}
+    answered: Set[str] = set()
     quota_exceeded = False
     
     for i in range(0, len(video_ids), 50):
@@ -73,19 +84,22 @@ def fetch_youtube_views(video_ids: List[str], api_key: str) -> Tuple[Dict[str, i
             quota_exceeded = True
             break
         
-        if data and 'items' in data:
-            for item in data['items']:
+        if data and data.get('kind') == 'youtube#videoListResponse':
+            answered.update(batch)
+            for item in data.get('items', []):
                 vid = item['id']
                 view_count = item.get('statistics', {}).get('viewCount')
                 if view_count is not None:
                     views_map[vid] = int(view_count)
                     
-    return views_map, quota_exceeded
+    return views_map, quota_exceeded, answered
 
-def fetch_niconico_views(video_ids: List[str]) -> Dict[str, int]:
-    if not video_ids: return {}
+def fetch_niconico_views(video_ids: List[str]) -> Tuple[Dict[str, int], Set[str]]:
+    """(views by id, ids whose batch got a valid answer)."""
+    if not video_ids: return {}, set()
         
     views_map = {}
+    answered: Set[str] = set()
     for i in range(0, len(video_ids), 50):
         batch = video_ids[i:i+50]
         params = {
@@ -99,22 +113,23 @@ def fetch_niconico_views(video_ids: List[str]) -> Dict[str, int]:
         headers = {'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded'}
         
         data_resp = make_request(NICONICO_API_URL, headers, data_encoded)
-        if data_resp and 'data' in data_resp:
+        if data_resp and 'data' in data_resp and (data_resp.get('meta') or {}).get('status') == 200:
+            answered.update(batch)
             for item in data_resp['data']:
                 vid = item['contentId']
                 views = item.get('viewCounter')
                 if views is not None:
                     views_map[vid] = int(views)
-    return views_map
+    return views_map, answered
 
-def update_history(current_history_json: str, new_views: int) -> str:
+def update_history(current_history_json: str, new_views: int, ts: Optional[str] = None) -> str:
     try:
         history = json.loads(current_history_json) if current_history_json else []
         if not isinstance(history, list): history = []
     except:
         history = []
         
-    history.append({'date': get_utc_now_iso(), 'views': new_views})
+    history.append({'date': ts or get_utc_now_iso(), 'views': new_views})
     return json.dumps(history)
 
 def main():
@@ -131,36 +146,40 @@ def main():
     conn = write_conn          # alias so existing code below keeps working
     cursor = write_conn.cursor()
 
-    query = "SELECT id, pv_data, niconico_history, youtube_history, niconico_views, youtube_views FROM songs WHERE 1=1"
-
+    where = ""
     if args.id:
         log_message("INFO", f"Mode: SPECIFIC ID ({args.id})")
-        query += f" AND id = {args.id}"
-        keys = os.getenv("YOUTUBE_KEYS_GENERAL", "").split(",")
+        where = f" AND id = {int(args.id)}"
+        keys = config.YOUTUBE_KEYS_GENERAL
     elif args.mode == 'popular':
         log_message("INFO", "Mode: POPULAR (>=100K YouTube Views or released in last 30 days)")
-        query += " AND (youtube_views >= 100000 OR publish_date::date >= CURRENT_DATE - INTERVAL '30 days')"
-        pop_keys = os.getenv("YOUTUBE_KEYS_POPULAR") or os.getenv("YOUTUBE_KEY_POPULAR")
-        keys = pop_keys.split(",") if pop_keys else os.getenv("YOUTUBE_KEYS_GENERAL", "").split(",")
+        where = " AND (youtube_views >= 100000 OR publish_date::date >= CURRENT_DATE - INTERVAL '30 days')"
+        keys = config.YOUTUBE_KEYS_POPULAR or config.YOUTUBE_KEYS_GENERAL
     else:
         log_message("INFO", "Mode: ALL")
-        keys = os.getenv("YOUTUBE_KEYS_GENERAL", "").split(",")
+        keys = config.YOUTUBE_KEYS_GENERAL
 
     key_manager = KeyManager(keys)
-    query += " ORDER BY last_update_time ASC"
-
-    count_query = query.replace(
-        "SELECT id, pv_data, niconico_history, youtube_history, niconico_views, youtube_views FROM songs",
-        "SELECT COUNT(*) FROM songs"
-    ).replace(" ORDER BY last_update_time ASC", "")
-    cursor.execute(count_query)
+    query = ("SELECT id, pv_data, niconico_history, youtube_history, niconico_views, youtube_views, "
+             "views_pv_youtube, views_pv_niconico FROM songs WHERE 1=1" + where + " ORDER BY last_update_time ASC")
+    cursor.execute("SELECT COUNT(*) FROM songs WHERE 1=1" + where)
     total_songs = cursor.fetchone()[0]
     log_message("INFO", f"Found {total_songs} songs to process.")
+
+    # A primary-PV switch takes effect in the first snapshot taken after it: today's if today's
+    # snapshot has not been taken yet (the daily 'all' run takes it at its end), else tomorrow's.
+    cursor.execute("SELECT max(day) FROM view_snapshots")
+    last_snapshot_day = cursor.fetchone()[0]
+    today_utc = datetime.datetime.now(datetime.timezone.utc).date()
+    adjustment_day = (today_utc if last_snapshot_day is None or last_snapshot_day < today_utc
+                      else today_utc + datetime.timedelta(days=1))
+    conn.commit()
 
     CHUNK_SIZE = 100
     count_processed = 0
     total_yt_updates = 0
     total_nico_updates = 0
+    total_adjustments = 0
     yt_quota_active = False
 
     # Use a server-side (named) cursor to stream rows in chunks rather than
@@ -175,237 +194,177 @@ def main():
         chunk = stream_cursor.fetchmany(CHUNK_SIZE)
         if not chunk:
             break
-        yt_ids_to_song = {} 
-        nico_ids_to_song = {} 
+        yt_ids_to_song: Dict[str, List[int]] = {}
+        nico_ids_to_song: Dict[str, List[int]] = {}
         song_updates = {}
         batch_yt_updates = 0
         batch_nico_updates = 0
-        
-        for row in chunk:
-            song_id, pv_data_json, nico_hist, yt_hist, current_nico_views, current_yt_views = row
-            
-            # Dynamically determine the primary PV IDs like the API does
-            yt_id = None
-            yt_id_fallback = None
-            nico_id = None
-            try:
-                p = json.loads(pv_data_json)
-                if isinstance(p, list):
-                    for pv in p:
-                        srv = pv.get('service')
-                        if srv == 'Youtube':
-                            is_topic = (pv.get('author') or '').endswith('- Topic')
-                            if is_topic:
-                                if not yt_id_fallback: yt_id_fallback = pv.get('pvId')
-                            elif not yt_id:
-                                yt_id = pv.get('pvId')
-                        elif srv == 'NicoNicoDouga' and not nico_id: nico_id = pv.get('pvId')
-            except: pass
-            yt_id = yt_id or yt_id_fallback
-            
-            song_updates[song_id] = {
-                'nico_views': current_nico_views, 'yt_views': current_yt_views,
-                'nico_hist': nico_hist, 'yt_hist': yt_hist, 'pv_data': pv_data_json,
-                'nico_id': nico_id, 'yt_id': yt_id,
-                'nico_changed': False, 'yt_changed': False,
-                'temp_yt_views': {}, 'temp_nico_views': {}
-            }
 
+        for row in chunk:
+            (song_id, pv_data_json, nico_hist, yt_hist, current_nico_views, current_yt_views,
+             views_pv_yt, views_pv_nico) = row
             try:
-                pvs = json.loads(pv_data_json)
-                if not isinstance(pvs, list): continue
-                for pv in pvs:
-                    service = pv.get('service')
-                    pvid = pv.get('pvId')
-                    if not pvid: continue
-                    if service == 'Youtube':
-                        if pvid not in yt_ids_to_song: yt_ids_to_song[pvid] = []
-                        yt_ids_to_song[pvid].append(song_id)
-                    elif service == 'NicoNicoDouga':
-                        if pvid not in nico_ids_to_song: nico_ids_to_song[pvid] = []
-                        nico_ids_to_song[pvid].append(song_id)
-            except:
-                pass
-        
+                pvs = json.loads(pv_data_json) if pv_data_json else []
+            except ValueError:
+                pvs = []
+            pvs = [pv for pv in pvs if isinstance(pv, dict)] if isinstance(pvs, list) else []
+            song_updates[song_id] = {
+                'pvs': pvs, 'nico_views': current_nico_views, 'yt_views': current_yt_views,
+                'nico_hist': nico_hist, 'yt_hist': yt_hist,
+                'views_pv_yt': views_pv_yt, 'views_pv_nico': views_pv_nico,
+                'temp_yt_views': {}, 'temp_nico_views': {},
+            }
+            for pv in pvs:
+                pvid = pv.get('pvId')
+                if not pvid:
+                    continue
+                if pv.get('service') == 'Youtube':
+                    yt_ids_to_song.setdefault(pvid, []).append(song_id)
+                elif pv.get('service') == 'NicoNicoDouga':
+                    nico_ids_to_song.setdefault(pvid, []).append(song_id)
+
+        yt_answered: Set[str] = set()     # asked in a batch that got a valid answer
+        nico_answered: Set[str] = set()
         if yt_ids_to_song:
             yt_keys = list(yt_ids_to_song.keys())
             for j in range(0, len(yt_keys), 50):
                 yt_batch = yt_keys[j:j+50]
-                
+
                 if yt_quota_active:
                     continue # Skip fetching this batch, but let niconico run later
-                    
+
                 while True:
                     api_key = key_manager.get_current_key()
                     if not api_key:
                         log_message("ERROR", "All YouTube keys exhausted.")
                         yt_quota_active = True
                         break # Break the while loop
-                        
-                    yt_views_map, quota_hit = fetch_youtube_views(yt_batch, api_key)
+
+                    yt_views_map, quota_hit, answered = fetch_youtube_views(yt_batch, api_key)
                     if quota_hit:
                         key_manager.mark_current_exhausted()
                         continue # Try next key
-                        
+
+                    yt_answered.update(answered)
                     for ytid, views in yt_views_map.items():
-                        for sid in yt_ids_to_song[ytid]:
+                        for sid in yt_ids_to_song.get(ytid, []):
                             song_updates[sid]['temp_yt_views'][ytid] = views
-                            song_updates[sid]['yt_changed'] = True
                     break # Success, escape while loop for this batch
-        
+
         if nico_ids_to_song:
             nico_keys = list(nico_ids_to_song.keys())
             for j in range(0, len(nico_keys), 50):
                 nico_batch = nico_keys[j:j+50]
-                nico_views_map = fetch_niconico_views(nico_batch)
+                nico_views_map, answered = fetch_niconico_views(nico_batch)
+                nico_answered.update(answered)
                 for nicoid, views in nico_views_map.items():
-                    for sid in nico_ids_to_song[nicoid]:
+                    for sid in nico_ids_to_song.get(nicoid, []):
                         song_updates[sid]['temp_nico_views'][nicoid] = views
-                        song_updates[sid]['nico_changed'] = True
-                    
+
+        # Phase 2 dual-write: mirror what this chunk writes into song_pvs / view_samples.
+        mirror_pvs = []      # (song_id, pvs) whose pv_data is rewritten
+        mirror_points = []   # (song_id, service, ts, views): the same points appended to *_history
+        adjustments = []     # view_adjustments rows: primary-PV switches
+
         for sid, up in song_updates.items():
             updates_sql = []
             params = []
+            pvs = up['pvs']
             pv_changed = False
-            
-            try:
-                pvs = json.loads(up['pv_data'])
-                if isinstance(pvs, list):
-                    yt_id = up['yt_id']
-                    if yt_id and yt_id not in up['temp_yt_views'] and up['temp_yt_views']:
-                        working_yt_pvs = [p for p in pvs
-                                          if p.get('service') == 'Youtube'
-                                          and p.get('pvId') in up['temp_yt_views']]
-                        if working_yt_pvs:
-                            # Read pre-correction view count BEFORE the per-PV loop overwrites it
-                            pre_correction_views = working_yt_pvs[0].get('views')
-                            dead_yt_pvs = [p for p in pvs
-                                           if p.get('service') == 'Youtube'
-                                           and p.get('pvId') not in up['temp_yt_views']]
-                            other_pvs = [p for p in pvs if p.get('service') != 'Youtube']
-                            pvs = working_yt_pvs + other_pvs + dead_yt_pvs
-                            new_primary = working_yt_pvs[0]['pvId']
-                            log_message("INFO", f"Song {sid}: Dead YouTube primary {yt_id!r} → promoting {new_primary!r}")
-                            up['yt_id'] = new_primary
-                            pv_changed = True
-                            # Backfill past daily_snapshots to prevent artificial ranking jump.
-                            # Use the working PV's last known view count as the baseline;
-                            # fall back to today's fetched value (zeroes out gain) if never tracked.
-                            baseline = pre_correction_views if pre_correction_views is not None else up['temp_yt_views'].get(new_primary, 0)
-                            try:
-                                cursor.execute(
-                                    "UPDATE daily_snapshots SET youtube_views = %s WHERE song_id = %s AND date::date <= CURRENT_DATE",
-                                    (baseline, sid)
-                                )
-                                log_message("INFO", f"Song {sid}: Backfilled daily_snapshots to {baseline} to prevent ranking jump")
-                            except Exception as e:
-                                log_message("WARNING", f"Song {sid}: Failed to backfill snapshots: {e}")
-                                conn.rollback()
-                    nico_id = up['nico_id']
-                    if nico_id and nico_id not in up['temp_nico_views'] and up['temp_nico_views']:
-                        working_nico_pvs = [p for p in pvs
-                                            if p.get('service') == 'NicoNicoDouga'
-                                            and p.get('pvId') in up['temp_nico_views']]
-                        if working_nico_pvs:
-                            pre_correction_views = working_nico_pvs[0].get('views')
-                            dead_nico_pvs = [p for p in pvs
-                                             if p.get('service') == 'NicoNicoDouga'
-                                             and p.get('pvId') not in up['temp_nico_views']]
-                            other_pvs = [p for p in pvs if p.get('service') != 'NicoNicoDouga']
-                            pvs = working_nico_pvs + other_pvs + dead_nico_pvs
-                            new_primary = working_nico_pvs[0]['pvId']
-                            log_message("INFO", f"Song {sid}: Dead NicoNico primary {nico_id!r} → promoting {new_primary!r}")
-                            up['nico_id'] = new_primary
-                            pv_changed = True
-                            baseline = pre_correction_views if pre_correction_views is not None else up['temp_nico_views'].get(new_primary, 0)
-                            try:
-                                cursor.execute(
-                                    "UPDATE daily_snapshots SET niconico_views = %s WHERE song_id = %s AND date::date <= CURRENT_DATE",
-                                    (baseline, sid)
-                                )
-                                log_message("INFO", f"Song {sid}: Backfilled daily_snapshots niconico_views to {baseline} to prevent ranking jump")
-                            except Exception as e:
-                                log_message("WARNING", f"Song {sid}: Failed to backfill niconico snapshots: {e}")
-                                conn.rollback()
-                    if up['temp_nico_views']:
-                        for pv in pvs:
-                            if (pv.get('service') == 'NicoNicoDouga'
-                                    and pv.get('pvId') not in up['temp_nico_views']
-                                    and not pv.get('disabled')):
-                                pv['disabled'] = True
-                                pv_changed = True
-                                log_message("INFO", f"Song {sid}: Marking dead NicoNico PV {pv.get('pvId')!r} as disabled")
-                    for pv in pvs:
-                        service = pv.get('service')
-                        pvid = pv.get('pvId')
-                        new_pv_views = None
-                        if service == 'Youtube' and pvid in up['temp_yt_views']:
-                            new_pv_views = up['temp_yt_views'][pvid]
-                        elif service == 'NicoNicoDouga' and pvid in up['temp_nico_views']:
-                            new_pv_views = up['temp_nico_views'][pvid]
-                            
-                        if new_pv_views is not None:
-                            pv['views'] = new_pv_views
-                            if 'history' not in pv: pv['history'] = []
-                            pv['history'].append({'date': get_utc_now_iso(), 'views': new_pv_views})
-                            pv_changed = True
-            except: pass
+            ts = get_utc_now_iso()   # one timestamp for this song's history points (JSON and view_samples)
 
-            if up['nico_changed'] and up['nico_id'] in up['temp_nico_views']:
-                new_val = up['temp_nico_views'][up['nico_id']]
-                if new_val != up['nico_views']:
-                    total_nico_updates += 1
-                    batch_nico_updates += 1
-                if up['nico_views'] == 0 and new_val > 0:
-                    try:
-                        cursor.execute(
-                            "UPDATE daily_snapshots SET niconico_views = %s WHERE song_id = %s AND date::date <= CURRENT_DATE AND niconico_views = 0",
-                            (new_val, sid)
-                        )
-                        if cursor.rowcount > 0:
-                            log_message("INFO", f"Song {sid}: New NicoNico PV ({up['nico_id']}) — backfilled {cursor.rowcount} zero-view snapshots to {new_val} to prevent ranking jump")
-                    except Exception as e:
-                        log_message("WARNING", f"Song {sid}: Failed to backfill new-PV snapshots: {e}")
-                        conn.rollback()
-                new_hist = update_history(up['nico_hist'], new_val)
-                updates_sql.append("niconico_views=%s")
-                updates_sql.append("niconico_history=%s")
-                params.extend([new_val, new_hist])
-                
-            if up['yt_changed'] and up['yt_id'] in up['temp_yt_views']:
-                new_val = up['temp_yt_views'][up['yt_id']]
-                if new_val != up['yt_views']:
-                    total_yt_updates += 1
-                    batch_yt_updates += 1
-                # Backfill if a YouTube PV was newly added to a song that had no YouTube views before.
-                # This prevents a fake ranking jump when VocaDB links a YouTube PV to a previously
-                # NicoNico-only (or view-less) song.
-                if up['yt_views'] == 0 and new_val > 0:
-                    try:
-                        cursor.execute(
-                            "UPDATE daily_snapshots SET youtube_views = %s WHERE song_id = %s AND date::date <= CURRENT_DATE AND youtube_views = 0",
-                            (new_val, sid)
-                        )
-                        if cursor.rowcount > 0:
-                            log_message("INFO", f"Song {sid}: New YouTube PV ({up['yt_id']}) — backfilled {cursor.rowcount} zero-view snapshots to {new_val} to prevent ranking jump")
-                    except Exception as e:
-                        log_message("WARNING", f"Song {sid}: Failed to backfill new-PV snapshots: {e}")
-                        conn.rollback()
-                new_hist = update_history(up['yt_hist'], new_val)
-                updates_sql.append("youtube_views=%s")
-                updates_sql.append("youtube_history=%s")
-                params.extend([new_val, new_hist])
-                
+            # 1. Availability and per-PV counts. A PV is marked offline ("disabled") only when the
+            #    API answered for it without it AND another PV of the same service of this song
+            #    was returned (so a failed or partial API response never disables anything).
+            #    The mark is cleared as soon as the PV is returned again. PVs are never reordered.
+            fetched = {'Youtube': up['temp_yt_views'], 'NicoNicoDouga': up['temp_nico_views']}
+            answered = {'Youtube': yt_answered, 'NicoNicoDouga': nico_answered}
+            for pv in pvs:
+                service, pvid = pv.get('service'), pv.get('pvId')
+                if service not in fetched or not pvid:
+                    continue
+                views = fetched[service].get(pvid)
+                if views is not None:
+                    if pv.get('disabled'):
+                        del pv['disabled']
+                        pv_changed = True
+                        log_message("INFO", f"Song {sid}: {service} PV {pvid!r} is back online")
+                    if pv.get('views') != views:
+                        pv['views'] = views
+                        pv_changed = True
+                elif pvid in answered[service] and fetched[service] and not pv.get('disabled'):
+                    pv['disabled'] = True
+                    pv_changed = True
+                    log_message("INFO", f"Song {sid}: {service} PV {pvid!r} is offline; marked disabled")
+
+            # 2. Primary PVs (offline ones skipped) and their counts. When the primary differs from
+            #    the PV the stored count came from, record the switch in view_adjustments: gain
+            #    rankings subtract it, and the snapshots keep the counts as recorded.
+            new_yt, new_nico = select_primary(pvs)
+            for service, new_pv, old_pv, old_count, label in (
+                    ('Youtube', new_yt, up['views_pv_yt'], up['yt_views'], 'yt'),
+                    ('NicoNicoDouga', new_nico, up['views_pv_nico'], up['nico_views'], 'nico')):
+                if not new_pv or new_pv not in fetched[service]:
+                    continue   # primary not fetched this run (offline, quota, not indexed): keep the old count
+                new_val = fetched[service][new_pv]
+                old_count = old_count or 0
+                if old_pv and old_pv != new_pv:
+                    old_val = fetched[service].get(old_pv, old_count)
+                    adjustments.append((sid, service, adjustment_day, new_val - old_val,
+                                        old_pv, new_pv, old_val, new_val, 'primary_changed'))
+                    log_message("INFO", f"Song {sid}: {service} primary {old_pv!r} -> {new_pv!r} "
+                                        f"({old_val} -> {new_val}); recorded as a view adjustment")
+                elif not old_pv and old_count == 0 and new_val > 0:
+                    # A song's first counted PV of this service (the old zero-snapshot backfill).
+                    adjustments.append((sid, service, adjustment_day, new_val,
+                                        None, new_pv, 0, new_val, 'first_pv'))
+                if new_val != old_count:
+                    if label == 'yt':
+                        total_yt_updates += 1
+                        batch_yt_updates += 1
+                    else:
+                        total_nico_updates += 1
+                        batch_nico_updates += 1
+                history_key = 'yt_hist' if label == 'yt' else 'nico_hist'
+                column = 'youtube' if label == 'yt' else 'niconico'
+                new_hist = update_history(up[history_key], new_val, ts)
+                mirror_points.append((sid, service, ts, new_val))
+                updates_sql += [f"{column}_views=%s", f"{column}_history=%s", f"views_pv_{column}=%s"]
+                params += [new_val, new_hist, new_pv]
+
             if pv_changed:
                 updates_sql.append("pv_data=%s")
                 params.append(json.dumps(pvs))
-                
+                mirror_pvs.append((sid, pvs))
+
             if updates_sql:
-                updates_sql.append("last_update_time=%s")
-                params.extend([get_utc_now_iso(), sid])
+                updates_sql += ["primary_youtube_id=%s", "primary_niconico_id=%s",
+                                "views_fetched_at=%s", "last_update_time=%s"]
+                params += [new_yt, new_nico, ts, ts, sid]
                 sql = f"UPDATE songs SET {', '.join(updates_sql)} WHERE id=%s"
                 try: cursor.execute(sql, tuple(params))
                 except Exception as e: log_message("ERROR", f"Error updating song {sid}: {e}")
+
+        if adjustments:
+            execute_values(cursor, """
+                INSERT INTO view_adjustments (song_id, service, day, delta, old_pv_id, new_pv_id,
+                                              old_views, new_views, reason) VALUES %s
+            """, adjustments)
+            total_adjustments += len(adjustments)
+
+        # The mirror must never cost the legacy update: on any error, undo only the mirror.
+        if mirror_pvs or mirror_points:
+            try:
+                cursor.execute("SAVEPOINT phase2_mirror")
+                write_song_pvs(cursor, mirror_pvs)
+                append_samples(cursor, mirror_points)
+                cursor.execute("RELEASE SAVEPOINT phase2_mirror")
+            except Exception as e:
+                log_message("WARNING", f"Phase 2 mirror (song_pvs/view_samples) failed for this chunk: {e}")
+                try:
+                    cursor.execute("ROLLBACK TO SAVEPOINT phase2_mirror")
+                except Exception:
+                    pass
 
         conn.commit()
         count_processed += len(chunk)
@@ -413,7 +372,7 @@ def main():
         time.sleep(0.5)
 
     stream_cursor.close()
-    log_message("SUCCESS", f"Finished checking {total_songs} songs. Total Updates Found -> Niconico: {total_nico_updates} | YouTube: {total_yt_updates}.")
+    log_message("SUCCESS", f"Finished checking {total_songs} songs. Total Updates Found -> Niconico: {total_nico_updates} | YouTube: {total_yt_updates} | primary-PV switches recorded: {total_adjustments}.")
     log_message("INFO", "Note: The Niconico Snapshot Search API only updates data once per day (5:00 AM JST). Niconico updates will correctly be 0 if running multiple times per day.")
 
     if args.mode == 'all':
@@ -427,12 +386,39 @@ def main():
                     niconico_views = EXCLUDED.niconico_views,
                     youtube_views = EXCLUDED.youtube_views
             """)
+            # Phase 2: the same snapshot in view_snapshots, in the same transaction (savepoint:
+            # a failure here never costs the legacy snapshot).
+            try:
+                cursor.execute("SAVEPOINT phase2_snapshots")
+                cursor.execute("""
+                    INSERT INTO view_snapshots (day, song_id, niconico_views, youtube_views)
+                    SELECT %s::date, id, niconico_views, youtube_views FROM songs
+                    ON CONFLICT (day, song_id) DO UPDATE SET
+                        niconico_views = EXCLUDED.niconico_views,
+                        youtube_views = EXCLUDED.youtube_views
+                """, (today_date,))
+                cursor.execute("RELEASE SAVEPOINT phase2_snapshots")
+            except Exception as e:
+                log_message("WARNING", f"Phase 2 mirror (view_snapshots) failed: {e}")
+                cursor.execute("ROLLBACK TO SAVEPOINT phase2_snapshots")
             conn.commit()
             log_message("SUCCESS", f"Daily snapshots saved for {today_date}.")
             cursor.execute("ANALYZE daily_snapshots")
+            cursor.execute("ANALYZE view_snapshots")
             conn.commit()
         except Exception as e:
              log_message("ERROR", f"Failed to save snapshots: {e}")
+
+        # Phase 2: yesterday is complete and has its snapshot, so drop its view_samples rows
+        # that only repeat the snapshot (see vocarank/view_history.py).
+        try:
+            yesterday = datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=1)
+            pruned = prune_single_point_days(cursor, yesterday)
+            conn.commit()
+            log_message("INFO", f"view_samples: {pruned} single-point rows for {yesterday} left to view_snapshots")
+        except Exception as e:
+            conn.rollback()
+            log_message("WARNING", f"view_samples prune failed: {e}")
 
     read_conn.close()
     write_conn.close()

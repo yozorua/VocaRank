@@ -7,6 +7,7 @@ import SignupCta from '@/components/SignupCta';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import PodiumScroll from '@/components/PodiumScroll';
 import PageViewTracker from '@/components/PageViewTracker';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 // ─── Data helpers ──────────────────────────────────────────────────────────────
 async function getSiteStats() {
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const apiBase = INTERNAL_API_URL;
     const res = await fetch(`${apiBase}/statistics/site-stats`, { next: { revalidate: 3600 } });
     if (res.ok) return await res.json();
   } catch { }
@@ -27,7 +28,7 @@ async function getSiteStats() {
 // Podium: top 10 by TOTAL view gain
 async function getDailyTopTotal(limit = 10) {
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const apiBase = INTERNAL_API_URL;
     const res = await fetch(
       `${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_total`,
       { next: { revalidate: 3600 } }
@@ -43,7 +44,7 @@ async function getDailyTopTotal(limit = 10) {
 // Today's Top Picks: random mix from daily YouTube + NicoNico top 100
 async function getDailyTopPicks(count = 12) {
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const apiBase = INTERNAL_API_URL;
     const [ytRes, nicoRes] = await Promise.all([
       fetch(`${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_youtube`, { next: { revalidate: 3600 } }),
       fetch(`${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_niconico`, { next: { revalidate: 3600 } }),

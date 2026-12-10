@@ -11,19 +11,17 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 
 from api.database import SessionLocal, engine
 from api.models import Base, RankingCache
-from api.utils import SYNTH_TYPES, RANKING_SYNTH_TYPES, extract_pvs, get_artists_for_songs
+from api.utils import SYNTH_TYPES, RANKING_SYNTH_TYPES, niconico_thumbs, get_artists_for_songs
 import api.schemas as schemas
 from .core import log_message
 
 def get_gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, vocaloid_only: bool, sort_by: str) -> list:
-    max_date_res = db.execute(text("SELECT MAX(date) FROM daily_snapshots")).fetchone()
+    max_date_res = db.execute(text("SELECT MAX(day) FROM view_snapshots")).fetchone()
     if not max_date_res or not max_date_res[0]:
         return []
     
-    current_date_str = max_date_res[0]
-    current_date = datetime.datetime.strptime(current_date_str, "%Y-%m-%d")
+    current_date = max_date_res[0]                      # a date (view_snapshots.day)
     target_date = current_date - datetime.timedelta(days=days_ago)
-    target_date_str = target_date.strftime("%Y-%m-%d")
     
     order_clause = "increment_total DESC"
     if sort_by == 'youtube':
@@ -43,26 +41,37 @@ def get_gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, voc
             s.name_english, s.name_japanese, s.name_romaji,
             CASE 
                 WHEN past.song_id IS NULL THEN (today.youtube_views + today.niconico_views) 
-                ELSE (today.youtube_views + today.niconico_views) - (past.youtube_views + past.niconico_views) 
+                ELSE (today.youtube_views + today.niconico_views) - (past.youtube_views + past.niconico_views)
+                     - COALESCE(adj.youtube, 0) - COALESCE(adj.niconico, 0)
             END as increment_total,
             CASE 
                 WHEN past.song_id IS NULL THEN today.youtube_views
-                ELSE (today.youtube_views - past.youtube_views)
+                ELSE (today.youtube_views - past.youtube_views) - COALESCE(adj.youtube, 0)
             END as increment_youtube,
             CASE 
                 WHEN past.song_id IS NULL THEN today.niconico_views
-                ELSE (today.niconico_views - past.niconico_views)
+                ELSE (today.niconico_views - past.niconico_views) - COALESCE(adj.niconico, 0)
             END as increment_niconico,
             today.youtube_views,
             today.niconico_views,
             (today.youtube_views + today.niconico_views) as total_views,
-            s.pv_data,
+            s.primary_youtube_id,
+            s.primary_niconico_id,
             s.song_type,
             s.publish_date
-        FROM daily_snapshots today
-        LEFT JOIN daily_snapshots past ON today.song_id = past.song_id AND past.date = :target_date
+        FROM view_snapshots today
+        LEFT JOIN view_snapshots past ON today.song_id = past.song_id AND past.day = :target_date
+        -- primary-PV switches between the two snapshot days (migration 0011)
+        LEFT JOIN (
+            SELECT song_id,
+                   SUM(delta) FILTER (WHERE service = 'Youtube')::bigint AS youtube,
+                   SUM(delta) FILTER (WHERE service = 'NicoNicoDouga')::bigint AS niconico
+            FROM view_adjustments
+            WHERE day > :target_date AND day <= :current_date
+            GROUP BY song_id
+        ) adj ON adj.song_id = today.song_id
         JOIN songs s ON s.id = today.song_id
-        WHERE today.date = :current_date
+        WHERE today.day = :current_date
         AND s.excluded_from_ranking = FALSE
         AND (past.song_id IS NOT NULL OR DATE(s.publish_date) >= DATE(:target_date))
         AND NOT (
@@ -74,7 +83,7 @@ def get_gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, voc
     """
     
     from sqlalchemy import bindparam
-    params = {"current_date": current_date_str, "target_date": target_date_str, "limit": limit, "days_ago": days_ago}
+    params = {"current_date": current_date, "target_date": target_date, "limit": limit, "days_ago": days_ago}
     
     if song_type:
         types = [t.strip() for t in song_type.split(',')]
@@ -86,30 +95,25 @@ def get_gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, voc
             params["song_types"] = types
         
     if vocaloid_only:
-        query_str += """ AND EXISTS (
-            SELECT 1 FROM song_artists sa 
-            JOIN artists a ON sa.artist_id = a.id 
-            WHERE sa.song_id = s.id AND a.artist_type IN :synth_types
-        )"""
-        params["synth_types"] = list(RANKING_SYNTH_TYPES)
+        # Precomputed EXISTS(song_artists JOIN artists, type in RANKING_SYNTH_TYPES): see migration 0005
+        query_str += " AND s.has_synth_vocalist"
 
     query_str += f" ORDER BY {order_clause} LIMIT :limit"
     sql = text(query_str)
     
     if "song_types" in params:
         sql = sql.bindparams(bindparam('song_types', expanding=True))
-    if "synth_types" in params:
-        sql = sql.bindparams(bindparam('synth_types', expanding=True))
         
     results = db.execute(sql, params).fetchall()
     
     song_ids = [row[0] for row in results]
     artists_map = get_artists_for_songs(db, song_ids)
+    thumbs = niconico_thumbs(db, [(row[0], row[11]) for row in results])
     
     response = []
     for row in results:
         sid = row[0]
-        yt_id, nico_id, nico_thumb = extract_pvs(row[10])
+        yt_id, nico_id, nico_thumb = row[10], row[11], thumbs.get(sid)
         am = artists_map.get(sid, {'producers': [], 'vocalists': []})
         producers = am.get('producers', [])
         vocalists = am.get('vocalists', [])
@@ -122,7 +126,7 @@ def get_gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, voc
             "increment_total": row[4], "increment_youtube": row[5], "increment_niconico": row[6],
             "views_youtube": row[7], "views_niconico": row[8], "total_views": row[9],
             "youtube_id": yt_id, "niconico_id": nico_id, "niconico_thumb_url": nico_thumb,
-            "song_type": row[11], "publish_date": row[12],
+            "song_type": row[12], "publish_date": row[13],
             "artist_string": artist_string, "vocaloid_string": vocaloid_string,
             "artists": producers, "vocalists": vocalists
         })
@@ -140,7 +144,8 @@ def get_total_ranking(db: Session, limit: int, song_type: str, vocaloid_only: bo
         SELECT 
             s.id, s.name_english, s.name_japanese, s.name_romaji,
             (s.youtube_views + s.niconico_views) as total_views,
-            s.youtube_views, s.niconico_views, s.pv_data, s.song_type, s.publish_date
+            s.youtube_views, s.niconico_views, s.primary_youtube_id, s.primary_niconico_id,
+            s.song_type, s.publish_date
         FROM songs s WHERE s.excluded_from_ranking = FALSE
     """
     
@@ -157,30 +162,25 @@ def get_total_ranking(db: Session, limit: int, song_type: str, vocaloid_only: bo
             params["song_types"] = types
         
     if vocaloid_only:
-        query_str += """ AND EXISTS (
-            SELECT 1 FROM song_artists sa 
-            JOIN artists a ON sa.artist_id = a.id 
-            WHERE sa.song_id = s.id AND a.artist_type IN :synth_types
-        )"""
-        params["synth_types"] = list(RANKING_SYNTH_TYPES)
+        # Precomputed EXISTS(song_artists JOIN artists, type in RANKING_SYNTH_TYPES): see migration 0005
+        query_str += " AND s.has_synth_vocalist"
 
     query_str += f" ORDER BY {order_clause} LIMIT :limit"
     sql = text(query_str)
     
     if "song_types" in params:
         sql = sql.bindparams(bindparam('song_types', expanding=True))
-    if "synth_types" in params:
-        sql = sql.bindparams(bindparam('synth_types', expanding=True))
         
     result = db.execute(sql, params).fetchall()
     
     song_ids = [row.id for row in result]
     artists_map = get_artists_for_songs(db, song_ids)
+    thumbs = niconico_thumbs(db, [(row.id, row.primary_niconico_id) for row in result])
     
     response = []
     for row in result:
         sid = row.id
-        yt_id, nico_id, nico_thumb = extract_pvs(row.pv_data)
+        yt_id, nico_id, nico_thumb = row.primary_youtube_id, row.primary_niconico_id, thumbs.get(sid)
         am = artists_map.get(sid, {'producers': [], 'vocalists': []})
         producers = am.get('producers', [])
         vocalists = am.get('vocalists', [])

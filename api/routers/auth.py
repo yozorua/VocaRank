@@ -6,21 +6,19 @@ from google.auth.transport import requests as google_requests
 import jwt
 from datetime import datetime, timedelta
 import os
-from dotenv import load_dotenv
+
+from vocarank import config
 
 from ..database import get_db
 from .. import models, schemas
 import io
 from PIL import Image
 
-# Load the global project .env (up two directories from api/routers/auth.py)
-load_dotenv(os.path.join(os.path.dirname(__file__), '../../.env'))
-
 router = APIRouter(prefix="/auth", tags=["auth"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/google")
 
-GOOGLE_CLIENT_ID = os.getenv("AUTH_GOOGLE_ID")
-JWT_SECRET = os.getenv("JWT_SECRET")
+GOOGLE_CLIENT_ID = config.AUTH_GOOGLE_ID or None
+JWT_SECRET = config.JWT_SECRET or None
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # 30 days — matches NextAuth session lifetime
 

@@ -1,0 +1,26 @@
+[Unit]
+Description=VocaRank worker (scheduled jobs: view fetching, rankings cache, statistics, backup)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=yozorua
+Group=yozorua
+WorkingDirectory=/home/yozorua/VocaRank
+Environment=TZ=Asia/Taipei
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -u -m vocarank.worker
+Restart=always
+RestartSec=10
+# On stop the worker terminates its running jobs (SIGTERM to each job's process group) and
+# records them as failed; give the daily backup's pg_dump time to exit.
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vocarank-worker
+
+[Install]
+WantedBy=multi-user.target

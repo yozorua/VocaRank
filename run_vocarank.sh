@@ -91,6 +91,25 @@ elif [ "$1" == "rankings" ]; then
     S=$((SECONDS%60))
     echo "[$TIMESTAMP | END] scripts/calculate_rankings_cache.py (Exit Code: $EXIT_CODE) - Time Elapsed: ${H}h ${M}m ${S}s" | tee -a "$LOG_FILE"
 
+elif [ "$1" == "import-dump" ]; then
+    # Import the VocaDB data dump. Cron usage: ./run_vocarank.sh import-dump --download --only-if-new
+    LOCK_FILE="/tmp/vocarank_import_dump.lock"
+    exec 9>"$LOCK_FILE"
+    if ! flock -n 9; then
+        echo "[$TIMESTAMP | SKIP] scripts/import_dump.py already running, skipping." | tee -a "$LOG_FILE"
+        exit 0
+    fi
+    SECONDS=0
+    shift
+    echo "[$TIMESTAMP | START] scripts/import_dump.py $*" | tee -a "$LOG_FILE"
+    /usr/bin/python3 -u -m scripts.import_dump "$@" 2>&1 | tee -a "$LOG_FILE"
+    EXIT_CODE=${PIPESTATUS[0]}
+
+    H=$((SECONDS/3600))
+    M=$(((SECONDS%3600)/60))
+    S=$((SECONDS%60))
+    echo "[$TIMESTAMP | END] scripts/import_dump.py (Exit Code: $EXIT_CODE) - Time Elapsed: ${H}h ${M}m ${S}s" | tee -a "$LOG_FILE"
+
 elif [ "$1" == "export-users" ]; then
     SECONDS=0
     shift
@@ -121,6 +140,6 @@ elif [ "$1" == "vocaloid-stats" ]; then
     echo "[$TIMESTAMP | END] scripts/calculate_vocaloid_stats_cache.py (Exit Code: $EXIT_CODE) - Time Elapsed: ${H}h ${M}m ${S}s" | tee -a "$LOG_FILE"
 
 else
-    echo "Usage: $0 {fetch-new|update-existing|views|rankings|vocaloid-stats|export-users} [args...]"
+    echo "Usage: $0 {fetch-new|update-existing|import-dump|views|rankings|vocaloid-stats|export-users} [args...]"
     exit 1
 fi

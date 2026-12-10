@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vocarank.live';
-const API = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const API = INTERNAL_API_URL;
 const LOCALES = ['en', 'zh-TW', 'ja', 'ar', 'es'];
 
 function localeUrls(

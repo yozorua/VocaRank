@@ -1,0 +1,21 @@
+[Unit]
+Description=VocaRank FastAPI backend
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=yozorua
+Group=yozorua
+WorkingDirectory=/home/yozorua/VocaRank
+# Single worker: api/cache.py and STATS_CACHE are in-process caches.
+ExecStart=/usr/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vocarank-api
+
+[Install]
+WantedBy=multi-user.target

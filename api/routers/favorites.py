@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models, schemas
-from ..utils import extract_pvs, get_artists_for_songs
+from ..utils import niconico_thumbs, get_artists_for_songs
 from .auth import get_current_user
 from datetime import datetime
 
@@ -21,7 +22,11 @@ def favorite_song(song_id: int, db: Session = Depends(get_db), current_user: mod
     if not fav:
         new_fav = models.UserFavoriteSong(user_id=current_user.id, song_id=song_id, created_at=datetime.utcnow().isoformat())
         db.add(new_fav)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # A second request (double click) added it first: the unique key kept one row.
+            db.rollback()
     return {"success": True, "is_favorite": True}
 
 @router.delete("/song/{song_id}")
@@ -47,7 +52,11 @@ def favorite_artist(artist_id: int, db: Session = Depends(get_db), current_user:
     if not fav:
         new_fav = models.UserFavoriteArtist(user_id=current_user.id, artist_id=artist_id, created_at=datetime.utcnow().isoformat())
         db.add(new_fav)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            # A second request (double click) added it first: the unique key kept one row.
+            db.rollback()
     return {"success": True, "is_favorite": True}
 
 @router.delete("/artist/{artist_id}")
@@ -79,10 +88,11 @@ def get_user_favorite_songs(db: Session = Depends(get_db), current_user: models.
 
     song_ids = [s.id for s in favorites]
     artists_map = get_artists_for_songs(db, song_ids)
+    thumbs = niconico_thumbs(db, [(s.id, s.primary_niconico_id) for s in favorites])
 
     response = []
     for song in favorites:
-        yt_id, nico_id, nico_thumb = extract_pvs(song.pv_data)
+        yt_id, nico_id, nico_thumb = song.primary_youtube_id, song.primary_niconico_id, thumbs.get(song.id)
         
         am = artists_map.get(song.id, {'producers': [], 'vocalists': []})
         producers = am.get('producers', [])

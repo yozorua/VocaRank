@@ -1,0 +1,4 @@
+# Development and operations tools (not needed by the running API).
+-r requirements.txt
+alembic==1.20.1            # database migrations: alembic.ini, migrations/
+pytest==9.0.2              # tests/

@@ -1,5 +1,6 @@
 import NextAuth, { AuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
+import { INTERNAL_API_URL } from '@/lib/serverApi';
 
 export const authOptions: AuthOptions = {
     providers: [
@@ -37,7 +38,7 @@ export const authOptions: AuthOptions = {
             if (account && account.provider === "google" && account.id_token) {
                 try {
                     // We need to use internal URL if fetching server-side
-                    const baseUrl = process.env.API_URL_INTERNAL || 'http://localhost:8000';
+                    const baseUrl = INTERNAL_API_URL;
                     const res = await fetch(`${baseUrl}/auth/google`, {
                         method: "POST",
                         headers: {

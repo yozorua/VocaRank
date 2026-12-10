@@ -12,6 +12,7 @@ import jwt
 
 from ..database import get_db
 from .. import models, schemas
+from vocarank import config
 from .auth import get_current_user_from_token, JWT_SECRET, ALGORITHM
 from ..utils import SYNTH_TYPES
 
@@ -39,47 +40,18 @@ STATIC_DIR = os.path.join(os.path.dirname(__file__), "../static")
 COVER_DIR  = os.path.join(STATIC_DIR, "playlist_covers")
 os.makedirs(COVER_DIR, exist_ok=True)
 
-API_BASE = os.getenv("API_BASE_URL", "")  # e.g. https://vocarank.live/api
+API_BASE = config.API_BASE_URL  # e.g. https://vocarank.live/api
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
-def _pv(song: models.Song) -> dict:
-    try:
-        return json.loads(song.pv_data or "[]")[0] if song.pv_data else {}
-    except Exception:
-        return {}
-
-def _youtube_id(song: models.Song) -> Optional[str]:
-    try:
-        pvs = json.loads(song.pv_data or "[]")
-        for pv in pvs:
-            if pv.get("service") == "Youtube":
-                return pv.get("pvId")
-    except Exception:
-        pass
-    return None
-
-def _niconico_id(song: models.Song) -> Optional[str]:
-    try:
-        pvs = json.loads(song.pv_data or "[]")
-        for pv in pvs:
-            if pv.get("service") == "NicoNicoDouga":
-                return pv.get("pvId")
-    except Exception:
-        pass
-    return None
-
-def _niconico_thumb(song: models.Song) -> Optional[str]:
-    """Extracts NicoNico thumbnail URL from pv_data (same source as extract_pvs uses)."""
-    try:
-        pvs = json.loads(song.pv_data or "[]")
-        for pv in pvs:
-            if pv.get("service") == "NicoNicoDouga":
-                return pv.get("thumbUrl")
-    except Exception:
-        pass
-    return None
+def _primary_pv_fields(song: models.Song):
+    """(YouTube id, NicoNico id, NicoNico thumbnail): the song's primary PVs, the same ones
+    the song page and rankings use (YouTube skips auto-generated "- Topic" channels)."""
+    nico_id = song.primary_niconico_id
+    nico_thumb = next((pv.thumb_url for pv in song.pvs
+                       if pv.service == "NicoNicoDouga" and pv.pv_id == nico_id), None) if nico_id else None
+    return song.primary_youtube_id, nico_id, nico_thumb
 
 def _artist_string(song: models.Song) -> str:
     return " · ".join(
@@ -108,21 +80,7 @@ def _vocalist_string(song: models.Song) -> Optional[str]:
 def _build_song_out(ps: models.PlaylistSong) -> schemas.PlaylistSongOut:
     song = ps.song
 
-    # Parse pv_data once and extract all PV fields in one pass
-    try:
-        pvs = json.loads(song.pv_data or "[]")
-    except Exception:
-        pvs = []
-    yt_id = nico_id = nico_thumb = None
-    for pv in pvs:
-        svc = pv.get("service")
-        if svc == "Youtube" and yt_id is None:
-            yt_id = pv.get("pvId")
-        elif svc == "NicoNicoDouga" and nico_id is None:
-            nico_id = pv.get("pvId")
-            nico_thumb = pv.get("thumbUrl")
-        if yt_id and nico_id:
-            break
+    yt_id, nico_id, nico_thumb = _primary_pv_fields(song)
 
     # Iterate artists once; compute all derived strings in the same loop
     producers, vocalists, others = [], [], []
@@ -220,6 +178,9 @@ def _detail_opts():
         selectinload(models.Playlist.songs)
             .selectinload(models.PlaylistSong.song)
             .selectinload(models.Song.artists),
+        selectinload(models.Playlist.songs)
+            .selectinload(models.PlaylistSong.song)
+            .selectinload(models.Song.pvs),
     ]
 
 
@@ -265,10 +226,13 @@ def _build_listing_response(
     # Fetch the first 4 songs per playlist via a window function — no artist join
     # needed since PlaylistCard only uses youtube_id / niconico_thumb_url for the mosaic
     preview_rows = db.execute(text(f"""
-        SELECT playlist_id, song_id, position, name_english, name_japanese, pv_data
+        SELECT playlist_id, song_id, position, name_english, name_japanese, youtube_id,
+               (SELECT thumb_url FROM song_pvs p WHERE p.song_id = t.song_id AND p.service = 'NicoNicoDouga'
+                  AND p.pv_id = t.niconico_id) AS niconico_thumb_url
         FROM (
             SELECT ps.playlist_id, ps.song_id, ps.position,
-                   s.name_english, s.name_japanese, s.pv_data,
+                   s.name_english, s.name_japanese,
+                   s.primary_youtube_id AS youtube_id, s.primary_niconico_id AS niconico_id,
                    ROW_NUMBER() OVER (PARTITION BY ps.playlist_id ORDER BY ps.position) AS rn
             FROM playlist_songs ps
             JOIN songs s ON s.id = ps.song_id
@@ -293,12 +257,7 @@ def _build_listing_response(
 
         songs_out = []
         for row in preview_map.get(pid, []):
-            try:
-                pvs = json.loads(row.pv_data or "[]")
-            except Exception:
-                pvs = []
-            yt_id = next((p.get("pvId") for p in pvs if p.get("service") == "Youtube"), None)
-            nico_thumb = next((p.get("thumbUrl") for p in pvs if p.get("service") == "NicoNicoDouga"), None)
+            yt_id, nico_thumb = row.youtube_id, row.niconico_thumb_url
             songs_out.append(schemas.PlaylistSongOut(
                 song_id=row.song_id,
                 position=row.position,

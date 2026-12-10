@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import os
+from vocarank import config
 from .routers import songs, artists, rankings, auth, favorites, votes, statistics, playlists, official_lives, about
 
 app = FastAPI(
@@ -10,10 +11,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS (Allow all for now, specific domains in production)
+# CORS: the website reaches the API through the Next.js /api proxy (same origin),
+# so only the origins in CORS_ORIGINS may call it directly from a browser.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=config.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

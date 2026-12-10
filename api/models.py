@@ -1,7 +1,8 @@
 from sqlalchemy import Column, Integer, BigInteger, String, Text, ForeignKey, Table, Boolean, DateTime
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, deferred
 from .database import Base
-from datetime import datetime
+from .types import UTCDateTime, UTCTimestampString, DateString
+from datetime import datetime, timezone
 
 # Association Tables
 song_artists = Table('song_artists', Base.metadata,
@@ -21,12 +22,14 @@ class Song(Base):
     # artist_ids stored as JSON string in legacy column, but we have song_artists table now
     publish_date = Column(String)
     original_song_id = Column(BigInteger)
-    pv_data = Column(Text) # JSON
+    # Legacy JSON columns (Phase 2): megabytes for popular songs and no longer read by the API,
+    # so they are deferred: an ORM query loads them only if the attribute is accessed.
+    pv_data = deferred(Column(Text)) # JSON
     tag_ids = Column(Text) # JSON
     niconico_views = Column(BigInteger)
     youtube_views = Column(BigInteger)
-    niconico_history = Column(Text) # JSON
-    youtube_history = Column(Text) # JSON
+    niconico_history = deferred(Column(Text)) # JSON
+    youtube_history = deferred(Column(Text)) # JSON
     last_update_time = Column(String)
     excluded_from_ranking = Column(Boolean, default=False)
     introduction = Column(Text)
@@ -34,10 +37,35 @@ class Song(Base):
     introduction_ja = Column(Text)
     introduction_editor_id = Column(Integer, ForeignKey("users.id"))
     introduction_updated_at = Column(Text)
+    # Phase 2 columns (migration 0002), kept current by fetch_views and import_dump
+    primary_youtube_id = Column(Text)
+    primary_niconico_id = Column(Text)
+    metadata_synced_at = Column(DateTime(timezone=True))
+    views_fetched_at = Column(DateTime(timezone=True))
 
     # Relationships
     artists = relationship("Artist", secondary=song_artists, back_populates="songs")
     introduction_editor = relationship("User", foreign_keys=[introduction_editor_id])
+    pvs = relationship("SongPv", order_by="SongPv.position", viewonly=True)
+
+
+class SongPv(Base):
+    """One PV of a song (table song_pvs, migration 0002); written by the jobs, read-only here."""
+    __tablename__ = "song_pvs"
+
+    song_id = Column(Integer, ForeignKey("songs.id"), primary_key=True)
+    service = Column(Text, primary_key=True)
+    pv_id = Column(Text, primary_key=True)
+    position = Column(Integer, nullable=False)
+    pv_type = Column(Text)
+    name = Column(Text)
+    author = Column(Text)
+    published_at = Column(DateTime(timezone=True))
+    thumb_url = Column(Text)
+    url = Column(Text)
+    views = Column(BigInteger)
+    is_disabled = Column(Boolean, nullable=False, default=False)
+    source = Column(Text, nullable=False)
 
 class Artist(Base):
     __tablename__ = "artists"
@@ -69,10 +97,10 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     name = Column(String)
     picture_url = Column(String)
-    created_at = Column(String)
+    created_at = Column(UTCTimestampString)
     country = Column(String)
     age_range = Column(String)
-    last_login = Column(String)
+    last_login = Column(UTCTimestampString)
     is_admin = Column(Boolean, default=False)
     is_editor = Column(Boolean, default=False)
     contact_email     = Column(String(255))
@@ -100,7 +128,7 @@ class UserFavoriteSong(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     song_id = Column(Integer, ForeignKey("songs.id"), index=True, nullable=False)
-    created_at = Column(String, nullable=False)
+    created_at = Column(UTCTimestampString, nullable=False)
 
     user = relationship("User")
     song = relationship("Song")
@@ -111,7 +139,7 @@ class UserFavoriteArtist(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     artist_id = Column(Integer, ForeignKey("artists.id"), index=True, nullable=False)
-    created_at = Column(String, nullable=False)
+    created_at = Column(UTCTimestampString, nullable=False)
 
     user = relationship("User")
     artist = relationship("Artist")
@@ -123,7 +151,7 @@ class SongVote(Base):
     song_id = Column(Integer, ForeignKey("songs.id"), index=True, nullable=False)
     vote_type = Column(String, nullable=False) # e.g. happy, sad, love
     ip_address = Column(String, nullable=False)
-    created_at = Column(String, nullable=False)
+    created_at = Column(UTCTimestampString, nullable=False)
 
     song = relationship("Song")
 
@@ -136,7 +164,7 @@ class OfficialLive(Base):
     description   = Column(Text)
     cover_url     = Column(String(500))
     display_order = Column(Integer, default=0)
-    created_at    = Column(String)
+    created_at    = Column(UTCTimestampString)
 
     playlists = relationship("Playlist", back_populates="live")
 
@@ -150,8 +178,8 @@ class Playlist(Base):
     description = Column(Text)
     cover_url   = Column(String)
     is_public   = Column(Integer, default=1)  # 1=public, 0=private
-    created_at  = Column(String)
-    updated_at  = Column(String)
+    created_at  = Column(UTCTimestampString)
+    updated_at  = Column(UTCTimestampString)
     live_id             = Column(Integer, ForeignKey("official_lives.id"), nullable=True)
     live_display_order  = Column(Integer, default=0)
 
@@ -168,7 +196,7 @@ class PlaylistSong(Base):
     playlist_id = Column(Integer, ForeignKey("playlists.id"), primary_key=True)
     song_id     = Column(Integer, ForeignKey("songs.id"), primary_key=True)
     position    = Column(Integer, default=0, nullable=False)
-    added_at    = Column(String)
+    added_at    = Column(UTCTimestampString)
 
     playlist = relationship("Playlist", back_populates="songs")
     song     = relationship("Song")
@@ -189,8 +217,8 @@ class SongComment(Base):
     song_id = Column(Integer, ForeignKey("songs.id"), index=True, nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     content = Column(Text, nullable=False)
-    created_at = Column(String, nullable=False)
-    updated_at = Column(String)
+    created_at = Column(UTCTimestampString, nullable=False)
+    updated_at = Column(UTCTimestampString)
 
     user = relationship("User")
     song = relationship("Song")
@@ -201,7 +229,7 @@ class SiteView(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     page_name = Column(String, index=True, nullable=False)
     ip_address = Column(String, nullable=False)
-    created_at = Column(String, nullable=False)
+    created_at = Column(UTCTimestampString, nullable=False)
 
 class Announcement(Base):
     __tablename__ = "announcements"
@@ -210,8 +238,8 @@ class Announcement(Base):
     title      = Column(String(300), nullable=False)
     content    = Column(Text, nullable=False)
     pinned     = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
 
 class RoadmapItem(Base):
@@ -222,8 +250,8 @@ class RoadmapItem(Base):
     description       = Column(Text, nullable=True)
     status            = Column(String(20), default="planned", nullable=False)  # planned | in-progress | completed
     display_order     = Column(Integer, default=0, nullable=False)
-    event_date        = Column(String(20), nullable=True)  # YYYY-MM-DD, the date of the milestone
-    created_at        = Column(DateTime, default=datetime.utcnow, nullable=False)
+    event_date        = Column(DateString, nullable=True)  # YYYY-MM-DD, the date of the milestone
+    created_at        = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     title_zh_tw       = Column(String(300), nullable=True)
     title_ja          = Column(String(300), nullable=True)
     description_zh_tw = Column(Text, nullable=True)
@@ -239,7 +267,7 @@ class Report(Base):
     title       = Column(String(300), nullable=False)
     description = Column(Text, nullable=True)
     status      = Column(String(20), default="open", nullable=False)  # open | resolved | closed
-    created_at  = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at  = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     user    = relationship("User", backref="reports")
     upvotes = relationship("ReportUpvote", backref="report", cascade="all, delete-orphan")
@@ -250,7 +278,7 @@ class ReportUpvote(Base):
 
     report_id  = Column(Integer, ForeignKey("reports.id"), primary_key=True)
     user_id    = Column(Integer, ForeignKey("users.id"), primary_key=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
 
 class Contributor(Base):
@@ -260,7 +288,7 @@ class Contributor(Base):
     user_id       = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True)
     role          = Column(String(200), nullable=True)
     display_order = Column(Integer, default=0, nullable=False)
-    created_at    = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at    = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     user = relationship("User")
 
@@ -271,7 +299,7 @@ class RankingCache(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     cache_key = Column(String, unique=True, index=True, nullable=False)
     data = Column(Text, nullable=False)
-    updated_at = Column(String, nullable=False)
+    updated_at = Column(UTCTimestampString, nullable=False)
 
 class StatisticCache(Base):
     __tablename__ = "statistic_cache"
@@ -279,4 +307,4 @@ class StatisticCache(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     cache_key = Column(String, unique=True, index=True, nullable=False)
     data = Column(Text, nullable=False)
-    updated_at = Column(String, nullable=False)
+    updated_at = Column(UTCTimestampString, nullable=False)
