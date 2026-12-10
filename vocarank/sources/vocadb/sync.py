@@ -11,7 +11,7 @@ Each run, within the client's per-run and daily budgets:
                   that runs out of budget resumes where it stopped;
   4. removed songs: a few songs flagged as removed from VocaDB (not DramaPV) are checked:
                   404 confirms it, an answer restores the song.
-Writes go through scripts.import_dump.Importer (the same code as the dump import), with the PV
+Writes go through vocarank.sources.vocadb.importer.Importer (the same code as the dump import), with the PV
 list in 'replace' mode: the API lists all of a song's PVs, reprints included.
 """
 import argparse
@@ -19,8 +19,9 @@ import json
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
-from scripts.core import get_db_connection, log_message
-from scripts.import_dump import Importer, artist_from_dump, song_from_dump
+from vocarank.db import get_db_connection
+from vocarank.log import log_message
+from vocarank.sources.vocadb.importer import Importer, artist_from_dump, song_from_dump
 from vocarank.catalog import refresh_synth_vocalist_flags_for
 from vocarank.sources.vocadb.client import (NOT_FOUND, BudgetExhausted, VocaDBBlocked, VocaDBClient,
                                             VocaDBUnavailable)

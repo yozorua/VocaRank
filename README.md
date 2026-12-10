@@ -64,14 +64,17 @@ VocaRank/
 │   ├── routers/          # songs, artists, rankings, auth, favorites,
 │   │                     #   votes, statistics, playlists, official_lives, about
 │   ├── cache.py          # In-memory TTLCache singletons (1-hour TTL)
-│   └── utils.py          # SYNTH_TYPES, shared helpers
+│   └── images.py         # Image upload validation and storage
 ├── vocarank/             # Shared Python package (API + jobs)
 │   ├── config.py         # All settings, read from the environment / .env
 │   ├── worker.py         # Scheduled jobs service (replaces cron); schedule in jobs/schedule.py
+│   ├── db.py, log.py     # Job DB connection, cache-table writes, log lines
+│   ├── synth.py          # Voice-synthesizer artist types
 │   ├── rankings.py       # The ranking queries (used by the API and the cache job)
-│   └── sources/vocadb/   # Polite VocaDB API client + incremental sync
+│   ├── song_rows.py      # Song list rows (artists, thumbnails) for every song list
+│   ├── vocaloid_stats.py # The statistics queries (used by the API and the stats job)
+│   └── sources/vocadb/   # Polite VocaDB API client, incremental sync, record importer
 ├── scripts/              # Data pipeline (run as Python modules from root)
-│   ├── core.py           # Shared DB connection and logging
 │   ├── import_dump.py    # VocaDB data dump import (bulk metadata)
 │   ├── fetch_views.py    # YouTube + NicoNico view counts + daily snapshots
 │   ├── calculate_rankings_cache.py        # Pre-warm ranking_cache table

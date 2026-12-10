@@ -8,11 +8,16 @@ import argparse
 import datetime
 from typing import Dict, Any, List, Set, Tuple, Optional
 from psycopg2.extras import execute_values
-from .core import get_db_connection, log_message, YOUTUBE_API_URL, NICONICO_API_URL, USER_AGENT, get_utc_now_iso
+from vocarank.db import get_db_connection, utc_now_iso
+from vocarank.log import log_message
 
 from vocarank import config
 from vocarank.pvs import select_primary, write_song_pvs
 from vocarank.view_history import append_samples, prune_single_point_days
+
+YOUTUBE_API_URL = "https://www.googleapis.com/youtube/v3/videos"
+NICONICO_API_URL = "https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search"
+USER_AGENT = config.USER_AGENT
 
 class YouTubeQuotaExceeded(Exception):
     pass
@@ -142,7 +147,7 @@ def update_history(current_history_json: str, new_views: int, ts: Optional[str] 
     except:
         history = []
         
-    history.append({'date': ts or get_utc_now_iso(), 'views': new_views})
+    history.append({'date': ts or utc_now_iso(), 'views': new_views})
     return json.dumps(history)
 
 def main():
@@ -284,7 +289,7 @@ def main():
             params = []
             pvs = up['pvs']
             pv_changed = False
-            ts = get_utc_now_iso()   # one timestamp for this song's history points (JSON and view_samples)
+            ts = utc_now_iso()   # one timestamp for this song's history points (JSON and view_samples)
 
             # 1. Availability and per-PV counts. A PV is marked offline ("disabled") only when the
             #    API answered for it without it AND another PV of the same service of this song

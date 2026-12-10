@@ -4,6 +4,8 @@ from sqlalchemy import text
 from ..database import get_db
 from ..cache import cache_lock, stats_cache
 from ..models import SiteView, StatisticCache
+from vocarank import vocaloid_stats
+from vocarank.synth import STATS_ENGINE_TYPES
 from datetime import datetime
 import pytz
 import json
@@ -14,9 +16,6 @@ router = APIRouter(
     tags=["statistics"],
 )
 
-# In-memory application cache specifically for these heavy analytical queries
-# Expires after an hour (it was a plain dict: new stats appeared only after an API restart).
-STATS_CACHE = stats_cache
 # Prevents multiple threads from running the same heavy computation simultaneously
 _site_stats_lock = threading.Lock()
 
@@ -57,22 +56,20 @@ def get_site_stats(db: Session = Depends(get_db)):
     Used by the homepage stat strip.
     """
     with cache_lock:
-        if "site-stats" in STATS_CACHE:
-            return STATS_CACHE["site-stats"]
+        if "site-stats" in stats_cache:
+            return stats_cache["site-stats"]
 
     with _site_stats_lock:
         # Re-check after acquiring the computation lock — another thread may have just populated it
         with cache_lock:
-            if "site-stats" in STATS_CACHE:
-                return STATS_CACHE["site-stats"]
+            if "site-stats" in stats_cache:
+                return stats_cache["site-stats"]
 
-        from sqlalchemy import text as sql_text
-
-        SYNTH_IN = "('Vocaloid','UTAU','CeVIO','SynthesizerV','NEUTRINO','VoiSona','OtherVoiceSynthesizer')"
+        SYNTH_IN = "(" + ",".join(f"'{t}'" for t in STATS_ENGINE_TYPES) + ")"
         TYPE_IN  = "('Original','Remix','Remaster','Cover')"
         PROD_IN  = "('Producer','Circle','OtherGroup')"
 
-        vocaloid_songs = db.execute(sql_text(f"""
+        vocaloid_songs = db.execute(text(f"""
             SELECT COUNT(DISTINCT s.id) FROM songs s
             WHERE s.song_type IN {TYPE_IN}
               AND EXISTS (
@@ -82,7 +79,7 @@ def get_site_stats(db: Session = Depends(get_db)):
               )
         """)).scalar() or 0
 
-        vocaloid_producers = db.execute(sql_text(f"""
+        vocaloid_producers = db.execute(text(f"""
             SELECT COUNT(DISTINCT a.id) FROM artists a
             WHERE a.artist_type IN {PROD_IN}
               AND EXISTS (
@@ -104,173 +101,48 @@ def get_site_stats(db: Session = Depends(get_db)):
         }
 
         with cache_lock:
-            STATS_CACHE["site-stats"] = result
+            stats_cache["site-stats"] = result
 
     return result
-
-
-# ─────────────────────────────────────────────
-#  Internal helper: read from statistic_cache
-# ─────────────────────────────────────────────
-
-def _load_statistic_cache(db: Session, cache_key: str):
-    """
-    Returns the parsed JSON list from statistic_cache, or None if not present yet.
-    This is the primary fast-path — no heavy SQL needed when cache exists.
-    """
-    row = db.query(StatisticCache).filter(StatisticCache.cache_key == cache_key).first()
-    if row:
-        return json.loads(row.data)
-    return None
 
 
 # ─────────────────────────────────────────────
 #  Vocaloid statistics endpoints
 # ─────────────────────────────────────────────
 
+def vocaloid_stat(db: Session, name: str):
+    """vocaloid_stats:<name> from statistic_cache (written daily by the vocaloid-stats job),
+    computed here if the job hasn't run yet; kept in memory for an hour."""
+    key = f"vocaloid_stats:{name}"
+    with cache_lock:
+        if key in stats_cache:
+            return stats_cache[key]
+    row = db.query(StatisticCache).filter(StatisticCache.cache_key == key).first()
+    data = json.loads(row.data) if row else vocaloid_stats.BUILDERS[name](db)
+    with cache_lock:
+        stats_cache[key] = data
+    return data
+
+
 @router.get("/vocaloids/over-time")
 def get_vocaloids_over_time(db: Session = Depends(get_db)):
-    """
-    Returns the count of valid vocaloid songs grouped by their publish month (YYYY-MM).
-    Reads from statistic_cache (pre-computed by calculate_vocaloid_stats_cache.py).
-    Falls back to live SQL if no cache entry exists yet.
-    """
-    # 1. In-memory cache (fastest)
-    with cache_lock:
-        if "over-time-monthly" in STATS_CACHE:
-            return STATS_CACHE["over-time-monthly"]
-
-    # 2. DB cache (pre-computed, avoids heavy scan)
-    cached = _load_statistic_cache(db, "vocaloid_stats:over-time")
-    if cached is not None:
-        with cache_lock:
-            STATS_CACHE["over-time-monthly"] = cached
-        return cached
-
-    # 3. Fallback: live SQL (first boot before script has run)
-    sql = """
-        SELECT CASE WHEN LENGTH(s.publish_date) >= 7 THEN SUBSTR(s.publish_date, 1, 7) ELSE SUBSTR(s.publish_date, 1, 4) || '-01' END AS month,
-               COUNT(DISTINCT s.id) AS count
-        FROM songs s
-        JOIN song_artists sa ON s.id = sa.song_id
-        JOIN artists a ON sa.artist_id = a.id
-        WHERE s.publish_date IS NOT NULL
-          AND LENGTH(s.publish_date) >= 4
-          AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
-        GROUP BY month
-        ORDER BY month ASC
-    """
-    rows = db.execute(text(sql)).fetchall()
-    result = [{"date": r[0], "count": r[1]} for r in rows if r[0] >= "2000-01"]
-
-    with cache_lock:
-        STATS_CACHE["over-time-monthly"] = result
-
-    return result
+    """Vocal-synth songs per publish month (YYYY-MM)."""
+    return vocaloid_stat(db, "over-time")
 
 
 @router.get("/vocaloids/engine-over-time")
 def get_vocaloids_engine_over_time(db: Session = Depends(get_db)):
-    """
-    Returns the distribution of engine usage grouped by publish month (YYYY-MM).
-    Reads from statistic_cache (pre-computed by calculate_vocaloid_stats_cache.py).
-    Falls back to live SQL if no cache entry exists yet.
-    """
-    with cache_lock:
-        if "engine-over-time-monthly" in STATS_CACHE:
-            return STATS_CACHE["engine-over-time-monthly"]
-
-    cached = _load_statistic_cache(db, "vocaloid_stats:engine-over-time")
-    if cached is not None:
-        with cache_lock:
-            STATS_CACHE["engine-over-time-monthly"] = cached
-        return cached
-
-    sql = """
-        SELECT CASE WHEN LENGTH(s.publish_date) >= 7 THEN SUBSTR(s.publish_date, 1, 7) ELSE SUBSTR(s.publish_date, 1, 4) || '-01' END AS month,
-               CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS engine,
-               COUNT(DISTINCT s.id) AS count
-        FROM songs s
-        JOIN song_artists sa ON s.id = sa.song_id
-        JOIN artists a ON sa.artist_id = a.id
-        WHERE s.publish_date IS NOT NULL
-          AND LENGTH(s.publish_date) >= 4
-          AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
-        GROUP BY month, engine
-        ORDER BY month ASC
-    """
-    rows = db.execute(text(sql)).fetchall()
-    
-    data_map = {}
-    for row in rows:
-        dl, engine, cnt = row[0], row[1], row[2]
-        if dl not in data_map:
-            data_map[dl] = {"date": dl, "Vocaloid": 0, "UTAU": 0, "SynthesizerV": 0, "CeVIO": 0, "VoiSona": 0, "OtherVoiceSynthesizer": 0, "Neutrino": 0}
-        data_map[dl][engine] = cnt
-        
-    result = list(data_map.values())
-    result.sort(key=lambda x: x["date"])
-    result = [r for r in result if r["date"] >= "2000-01"]
-
-    with cache_lock:
-        STATS_CACHE["engine-over-time-monthly"] = result
-
-    return result
+    """Songs per engine per publish month."""
+    return vocaloid_stat(db, "engine-over-time")
 
 
 @router.get("/vocaloids/view-ratio-by-range")
 def get_vocaloids_view_ratio_by_range(db: Session = Depends(get_db)):
-    """
-    Returns YouTube/NicoNico ratio stats (mean, median, count) grouped by total views range.
-    Reads from statistic_cache (pre-computed by calculate_vocaloid_stats_cache.py).
-    """
-    with cache_lock:
-        if "view-ratio-by-range" in STATS_CACHE:
-            return STATS_CACHE["view-ratio-by-range"]
-
-    cached = _load_statistic_cache(db, "vocaloid_stats:view-ratio-by-range")
-    if cached is not None:
-        with cache_lock:
-            STATS_CACHE["view-ratio-by-range"] = cached
-        return cached
-
-    return []
+    """YouTube/NicoNico view ratio (mean, median, quartiles, count) per total-views range."""
+    return vocaloid_stat(db, "view-ratio-by-range")
 
 
 @router.get("/vocaloids/distribution")
 def get_vocaloids_distribution(db: Session = Depends(get_db)):
-    """
-    Returns the sum distributions of specific voicebank engines.
-    Reads from statistic_cache (pre-computed by calculate_vocaloid_stats_cache.py).
-    Falls back to live SQL if no cache entry exists yet.
-    """
-    with cache_lock:
-        if "distribution" in STATS_CACHE:
-            return STATS_CACHE["distribution"]
-
-    cached = _load_statistic_cache(db, "vocaloid_stats:distribution")
-    if cached is not None:
-        with cache_lock:
-            STATS_CACHE["distribution"] = cached
-        return cached
-
-    sql = """
-        SELECT CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS type,
-               COUNT(DISTINCT s.id) AS count
-        FROM songs s
-        JOIN song_artists sa ON s.id = sa.song_id
-        JOIN artists a ON sa.artist_id = a.id
-        WHERE s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
-        GROUP BY type
-        ORDER BY count DESC
-    """
-    rows = db.execute(text(sql)).fetchall()
-    metrics = [{"name": r[0], "value": r[1]} for r in rows]
-
-    with cache_lock:
-        STATS_CACHE["distribution"] = metrics
-
-    return metrics
+    """Songs per engine."""
+    return vocaloid_stat(db, "distribution")

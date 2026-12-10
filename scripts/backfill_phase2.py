@@ -24,7 +24,8 @@ from datetime import datetime, timezone
 
 from psycopg2.extras import execute_values
 
-from scripts.core import get_db_connection, log_message
+from vocarank.db import get_db_connection
+from vocarank.log import log_message
 from vocarank.pvs import select_primary, song_pv_rows, write_song_pvs
 from vocarank.view_history import history_rows, load_snapshots, replace_song_history, split_ts
 

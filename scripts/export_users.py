@@ -3,7 +3,7 @@
 
 import argparse
 from datetime import datetime
-from scripts.core import get_db_connection
+from vocarank.db import get_db_connection
 
 
 def export_users(output_path: str | None, since: str | None, admin_only: bool) -> None:

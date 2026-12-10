@@ -8,7 +8,8 @@ MIN/MAX(publish_date) over the same songs. Only rows whose values change are wri
 """
 import time
 
-from scripts.core import get_db_connection, log_message
+from vocarank.db import get_db_connection
+from vocarank.log import log_message
 
 
 def refresh_artist_stats(conn) -> int:

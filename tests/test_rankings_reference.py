@@ -86,7 +86,7 @@ def test_gain_ranking_matches_reference(db, impl, days, sort_by, params):
     if impl == "api":
         from api.routers.rankings import get_gain_ranking
     else:
-        from scripts.calculate_rankings_cache import get_gain_ranking
+        from vocarank.rankings import gain_ranking as get_gain_ranking   # what the cache job stores
     adjusted = adjusted_songs(db, days)
     actual = get_gain_ranking(db, days, sort_by=sort_by, **params)
     if impl == "cache_job":
@@ -138,9 +138,9 @@ def test_gain_ranking_subtracts_view_adjustments(db, days):
 
 @pytest.mark.parametrize("sort_by", list(TOTAL_SORT_FIELD))
 def test_total_ranking_matches_reference(db, sort_by):
-    from scripts.calculate_rankings_cache import get_total_ranking
+    from vocarank.rankings import total_ranking
     expected = ref_total(db, sort_by, **DEFAULT)
-    actual = get_total_ranking(db, sort_by=sort_by, **DEFAULT)
+    actual = total_ranking(db, sort_by=sort_by, **DEFAULT)
     assert_same_ranking(expected, actual, TOTAL_SORT_FIELD[sort_by])
 
 
