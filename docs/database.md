@@ -38,6 +38,12 @@ As of 2026-12-10 the database is about 92 GB while the old and new structures co
 36 GB, `view_snapshots` 26 GB, `songs` 18 GB, `view_samples` 5 GB). After the contract step it should be
 about 40 GB. `view_snapshots` grows by about 1 million rows (~95 MB) a day and `view_samples` by about
 20 MB a day; both are partitioned by month, so old months can be archived or dropped cheaply.
+The worker job `partitions` (daily, 03:25) keeps the monthly partitions 12 months ahead; a month
+without a partition would fill the `*_default` partition, which the job reports as a warning.
+
+Deleting a song or a user removes what belongs to it (votes, comments, favorites, playlists, OAuth
+links: `ON DELETE CASCADE`, migration 0015); a user with bug reports can't be deleted until the
+reports are handled. `songs.id` and `artists.id` are VocaDB's ids and have no default.
 
 ## Backups
 

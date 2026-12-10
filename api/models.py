@@ -13,7 +13,7 @@ song_artists = Table('song_artists', Base.metadata,
 class Song(Base):
     __tablename__ = "songs"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True, autoincrement=False)   # VocaDB's id
     name_english = Column(String)
     name_japanese = Column(String)
     name_romaji = Column(String)
@@ -70,7 +70,7 @@ class SongPv(Base):
 class Artist(Base):
     __tablename__ = "artists"
 
-    id = Column(Integer, primary_key=True, index=True)
+    id = Column(Integer, primary_key=True, index=True, autoincrement=False)   # VocaDB's id
     artist_type = Column(String)
     name_default = Column(String)
     name_english = Column(String)
@@ -126,7 +126,7 @@ class UserFavoriteSong(Base):
     __tablename__ = "user_favorite_songs"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)   # covered by the unique (user_id, song_id)
     song_id = Column(Integer, ForeignKey("songs.id"), index=True, nullable=False)
     created_at = Column(UTCTimestampString, nullable=False)
 
@@ -137,7 +137,7 @@ class UserFavoriteArtist(Base):
     __tablename__ = "user_favorite_artists"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)   # covered by the unique (user_id, artist_id)
     artist_id = Column(Integer, ForeignKey("artists.id"), index=True, nullable=False)
     created_at = Column(UTCTimestampString, nullable=False)
 
