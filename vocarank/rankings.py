@@ -11,7 +11,18 @@ import datetime
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from api.utils import get_artists_for_songs, niconico_thumbs
+from vocarank.song_rows import ranking_rows
+
+
+# Gain rankings sort by an increment; the frontend's short names are aliases.
+GAIN_SORT_KEYS = {'increment_total': 'increment_total', 'increment_youtube': 'increment_youtube',
+                  'increment_niconico': 'increment_niconico',
+                  'total': 'increment_total', 'youtube': 'increment_youtube', 'niconico': 'increment_niconico'}
+
+
+def gain_sort_key(sort_by: str) -> str:
+    """The increment a gain ranking sorts by (and the key the cache job stores it under)."""
+    return GAIN_SORT_KEYS.get(sort_by, 'increment_total')
 
 
 def gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, vocaloid_only: bool, sort_by: str) -> list:
@@ -22,17 +33,7 @@ def gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, vocaloi
     current_date = max_date_res[0]                      # a date (view_snapshots.day)
     target_date = current_date - datetime.timedelta(days=days_ago)
     
-    order_clause = "increment_total DESC"
-    if sort_by == 'youtube':
-        order_clause = "increment_youtube DESC"
-    elif sort_by == 'niconico':
-        order_clause = "increment_niconico DESC"
-    elif sort_by == 'increment_youtube':
-        order_clause = "increment_youtube DESC"
-    elif sort_by == 'increment_niconico':
-        order_clause = "increment_niconico DESC"
-    elif sort_by == 'total':
-        order_clause = "total_views DESC"
+    order_clause = f"{gain_sort_key(sort_by)} DESC"
     
     query_str = """
         SELECT 
@@ -104,32 +105,7 @@ def gain_ranking(db: Session, days_ago: int, limit: int, song_type: str, vocaloi
         
     results = db.execute(sql, params).fetchall()
     
-    song_ids = [row[0] for row in results]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(row[0], row[11]) for row in results])
-    
-    response = []
-    for row in results:
-        sid = row[0]
-        yt_id, nico_id, nico_thumb = row[10], row[11], thumbs.get(sid)
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-        
-        response.append({
-            "id": sid, "name_english": row[1], "name_japanese": row[2], "name_romaji": row[3],
-            "increment_total": row[4], "increment_youtube": row[5], "increment_niconico": row[6],
-            "views_youtube": row[7], "views_niconico": row[8], "total_views": row[9],
-            "youtube_id": yt_id, "niconico_id": nico_id, "niconico_thumb_url": nico_thumb,
-            "song_type": row[12], "publish_date": row[13],
-            "artist_string": artist_string, "vocaloid_string": vocaloid_string,
-            "artists": producers, "vocalists": vocalists
-        })
-        
-    return response
+    return ranking_rows(db, results)
 
 def total_ranking(db: Session, limit: int, song_type: str, vocaloid_only: bool, sort_by: str) -> list:
     order_clause = "(s.youtube_views + s.niconico_views) DESC"
@@ -170,29 +146,4 @@ def total_ranking(db: Session, limit: int, song_type: str, vocaloid_only: bool, 
         
     result = db.execute(sql, params).fetchall()
     
-    song_ids = [row.id for row in result]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(row.id, row.primary_niconico_id) for row in result])
-    
-    response = []
-    for row in result:
-        sid = row.id
-        yt_id, nico_id, nico_thumb = row.primary_youtube_id, row.primary_niconico_id, thumbs.get(sid)
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-        
-        response.append({
-            "id": sid, "name_english": row.name_english, "name_japanese": row.name_japanese, "name_romaji": row.name_romaji,
-            "total_views": row.total_views, "increment_total": 0, "increment_youtube": 0, "increment_niconico": 0,
-            "views_youtube": row.youtube_views, "views_niconico": row.niconico_views,
-            "youtube_id": yt_id, "niconico_id": nico_id, "niconico_thumb_url": nico_thumb,
-            "song_type": row.song_type, "publish_date": row.publish_date,
-            "artist_string": artist_string, "vocaloid_string": vocaloid_string,
-            "artists": producers, "vocalists": vocalists
-        })
-
-    return response
+    return ranking_rows(db, result)

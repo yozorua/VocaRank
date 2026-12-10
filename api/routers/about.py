@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models, schemas
 from .auth import get_current_user_from_token
-from .official_lives import get_admin_user
+from .auth import get_admin_user
 
 router = APIRouter(redirect_slashes=False)
 

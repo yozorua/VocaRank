@@ -3,8 +3,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..database import get_db
 from .. import schemas
-from ..utils import RANKING_SYNTH_TYPES, niconico_thumbs, get_artists_for_songs
-from vocarank.rankings import gain_ranking, total_ranking
+from vocarank.song_rows import ranking_rows
+from vocarank.synth import RANKING_SYNTH_TYPES
+from vocarank.rankings import gain_ranking, gain_sort_key, total_ranking
 from ..models import RankingCache
 from ..cache import custom_ranking_cache, cache_lock
 from typing import List, Optional
@@ -35,57 +36,44 @@ def common_params(
     return {"limit": limit, "song_type": song_type, "vocaloid_only": vocaloid_only, "sort_by": sort_by}
 
 
+GAIN_DAYS = {'daily': 1, 'weekly': 7, 'monthly': 30}
+CACHE_HEADERS = "public, max-age=3600, stale-while-revalidate=300"
+
+
+def cached_ranking(db: Session, response: Response, key: tuple, limit: int):
+    """The pre-computed top 100 from ranking_cache (scripts/calculate_rankings_cache.py), or None."""
+    if limit > 100:
+        return None
+    cached = db.query(RankingCache).filter(RankingCache.cache_key == json.dumps(key)).first()
+    if not cached:
+        return None
+    response.headers["Cache-Control"] = CACHE_HEADERS
+    return json.loads(cached.data)[:limit]
+
+
+def gain_endpoint(mode: str, response: Response, params: dict, db: Session):
+    sort_key = gain_sort_key(params['sort_by'])   # the live query sorts by the key the cache uses
+    cached = cached_ranking(db, response, (mode, sort_key, 100, params['song_type'], params['vocaloid_only']),
+                            params['limit'])
+    if cached is not None:
+        return cached
+    return get_gain_ranking(db, GAIN_DAYS[mode], **{**params, 'sort_by': sort_key})
+
+
 @router.get("/daily", response_model=List[schemas.SongRanking])
 def get_daily_ranking(response: Response, params: dict = Depends(common_params), db: Session = Depends(get_db)):
-    # Normalize frontend sort aliases to match the keys written by calculate_rankings_cache.py
-    sort_key = params['sort_by']
-    if sort_key == 'youtube':    sort_key = 'increment_youtube'
-    elif sort_key == 'niconico': sort_key = 'increment_niconico'
-    elif sort_key == 'total':    sort_key = 'increment_total'
+    return gain_endpoint('daily', response, params, db)
 
-    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
-    if params['limit'] <= 100:                     # the cache holds the top 100
-        key_str = json.dumps(('daily', sort_key, 100, params['song_type'], params['vocaloid_only']))
-        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-        if cached:
-            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-            return json.loads(cached.data)[:params['limit']]
-    
-    return get_gain_ranking(db, 1, **params)
 
 @router.get("/weekly", response_model=List[schemas.SongRanking])
 def get_weekly_ranking(response: Response, params: dict = Depends(common_params), db: Session = Depends(get_db)):
-    sort_key = params['sort_by']
-    if sort_key == 'youtube':    sort_key = 'increment_youtube'
-    elif sort_key == 'niconico': sort_key = 'increment_niconico'
-    elif sort_key == 'total':    sort_key = 'increment_total'
+    return gain_endpoint('weekly', response, params, db)
 
-    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
-    if params['limit'] <= 100:                     # the cache holds the top 100
-        key_str = json.dumps(('weekly', sort_key, 100, params['song_type'], params['vocaloid_only']))
-        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-        if cached:
-            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-            return json.loads(cached.data)[:params['limit']]
-        
-    return get_gain_ranking(db, 7, **params)
 
 @router.get("/monthly", response_model=List[schemas.SongRanking])
 def get_monthly_ranking(response: Response, params: dict = Depends(common_params), db: Session = Depends(get_db)):
-    sort_key = params['sort_by']
-    if sort_key == 'youtube':    sort_key = 'increment_youtube'
-    elif sort_key == 'niconico': sort_key = 'increment_niconico'
-    elif sort_key == 'total':    sort_key = 'increment_total'
+    return gain_endpoint('monthly', response, params, db)
 
-    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
-    if params['limit'] <= 100:                     # the cache holds the top 100
-        key_str = json.dumps(('monthly', sort_key, 100, params['song_type'], params['vocaloid_only']))
-        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-        if cached:
-            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-            return json.loads(cached.data)[:params['limit']]
-        
-    return get_gain_ranking(db, 30, **params)
 
 @router.get("/total", response_model=List[schemas.SongRanking])
 def get_total_ranking(
@@ -96,12 +84,9 @@ def get_total_ranking(
     sort_by: str = Query('total', enum=['total', 'youtube', 'niconico'], description="Sort by metric"),
     db: Session = Depends(get_db)
 ):
-    if limit <= 100:                               # the cache holds the top 100
-        key_str = json.dumps(('total', sort_by, 100, song_type, vocaloid_only))
-        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-        if cached:
-            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-            return json.loads(cached.data)[:limit]
+    cached = cached_ranking(db, response, ('total', sort_by, 100, song_type, vocaloid_only), limit)
+    if cached is not None:
+        return cached
         
     return [schemas.SongRanking(**row) for row in total_ranking(db, limit, song_type, vocaloid_only, sort_by)]
 
@@ -214,44 +199,7 @@ def get_custom_ranking(
         
     result = db.execute(sql, params).fetchall()
 
-    song_ids = [row.id for row in result]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(row.id, row.primary_niconico_id) for row in result])
-    
-    response = []
-    for row in result:
-        sid = row.id
-        yt_id, nico_id, nico_thumb = row.primary_youtube_id, row.primary_niconico_id, thumbs.get(sid)
-        
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-        
-        response.append(schemas.SongRanking(
-            id=sid,
-            name_english=row.name_english,
-            name_japanese=row.name_japanese,
-            name_romaji=row.name_romaji,
-            total_views=row.total_views,
-            increment_total=0,
-            increment_youtube=0,
-            increment_niconico=0,
-            views_youtube=row.youtube_views,
-            views_niconico=row.niconico_views,
-            youtube_id=yt_id,
-            niconico_id=nico_id,
-            niconico_thumb_url=nico_thumb,
-            song_type=row.song_type,
-            publish_date=row.publish_date,
-            artist_string=artist_string,
-            vocaloid_string=vocaloid_string,
-            artists=producers,
-            vocalists=vocalists
-        ))
+    response = ranking_rows(db, result)
 
     with cache_lock:
         custom_ranking_cache[cache_key] = response

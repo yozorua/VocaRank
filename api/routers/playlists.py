@@ -1,5 +1,3 @@
-import os
-import time
 from datetime import datetime
 from typing import Optional
 
@@ -12,7 +10,8 @@ import jwt
 from ..database import get_db
 from .. import models, schemas
 from .auth import get_current_user_from_token, JWT_SECRET, ALGORITHM
-from ..utils import SYNTH_TYPES
+from vocarank.synth import SYNTH_TYPES
+from ..images import delete_static_file, read_image, save_image
 
 router = APIRouter(prefix="/playlists", tags=["playlists"], redirect_slashes=False)
 
@@ -34,9 +33,7 @@ def get_optional_user(
     except Exception:
         return None
 
-STATIC_DIR = os.path.join(os.path.dirname(__file__), "../static")
-COVER_DIR  = os.path.join(STATIC_DIR, "playlist_covers")
-os.makedirs(COVER_DIR, exist_ok=True)
+COVER_FOLDER = "playlist_covers"
 
 
 
@@ -573,9 +570,6 @@ def toggle_favorite(
 
 # ── POST /playlists/{id}/cover — upload custom cover ─────────────────────────
 
-_ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
-_ALLOWED_EXT  = {".jpg", ".jpeg", ".png", ".webp"}
-_MAX_COVER_BYTES = 5 * 1024 * 1024  # 5 MB
 
 @router.post("/{playlist_id}/cover")
 async def upload_cover(
@@ -590,38 +584,8 @@ async def upload_cover(
     if pl.user_id != current_user.id:
         raise HTTPException(status_code=403)
 
-    # 1. Validate declared MIME type
-    if file.content_type not in _ALLOWED_MIME:
-        raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WEBP images are allowed.")
-
-    # 2. Validate file extension
-    ext = os.path.splitext(file.filename or "")[-1].lower()
-    if ext not in _ALLOWED_EXT:
-        raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WEBP images are allowed.")
-
-    data = await file.read()
-
-    # 3. Enforce size limit
-    if len(data) > _MAX_COVER_BYTES:
-        raise HTTPException(status_code=400, detail="File too large. Maximum size is 5MB.")
-
-    # 4. Verify it is a genuine image (re-encode through Pillow to strip any embedded payloads)
-    from PIL import Image, UnidentifiedImageError
-    import io
-    try:
-        # verify() checks integrity but closes the handle — re-open afterward
-        probe = Image.open(io.BytesIO(data))
-        probe.verify()
-        img = Image.open(io.BytesIO(data)).convert("RGB")
-    except (UnidentifiedImageError, Exception):
-        raise HTTPException(status_code=400, detail="Invalid or corrupted image file.")
-
-    img.thumbnail((600, 600))
-    filename = f"playlist_{playlist_id}.jpg"
-    save_path = os.path.join(COVER_DIR, filename)
-    img.save(save_path, "JPEG", quality=85)
-
-    pl.cover_url = f"/api/static/playlist_covers/{filename}?v={int(time.time())}"
+    img = await read_image(file)
+    pl.cover_url = save_image(img, COVER_FOLDER, f"playlist_{playlist_id}.jpg", 600)
     pl.updated_at = datetime.utcnow().isoformat()
     db.commit()
     return {"cover_url": pl.cover_url}
@@ -641,13 +605,7 @@ def remove_cover(
     if pl.user_id != current_user.id:
         raise HTTPException(status_code=403)
 
-    # Delete the file from disk if it is a locally stored cover
-    if pl.cover_url and "/api/static/playlist_covers/" in pl.cover_url:
-        filename = pl.cover_url.split("/api/static/playlist_covers/")[-1].split("?")[0]
-        file_path = os.path.join(COVER_DIR, filename)
-        if os.path.isfile(file_path):
-            os.remove(file_path)
-
+    delete_static_file(pl.cover_url, COVER_FOLDER)
     pl.cover_url = None
     pl.updated_at = datetime.utcnow().isoformat()
     db.commit()

@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from ..database import get_db
 from .. import models, schemas
-from ..utils import niconico_thumbs, get_artists_for_songs
+from vocarank.song_rows import ranking_rows
 from .auth import get_current_user
 from datetime import datetime
 
@@ -86,44 +86,13 @@ def get_user_favorite_songs(db: Session = Depends(get_db), current_user: models.
     if not favorites:
         return []
 
-    song_ids = [s.id for s in favorites]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(s.id, s.primary_niconico_id) for s in favorites])
-
-    response = []
-    for song in favorites:
-        yt_id, nico_id, nico_thumb = song.primary_youtube_id, song.primary_niconico_id, thumbs.get(song.id)
-        
-        am = artists_map.get(song.id, {'producers': [], 'vocalists': []})
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-
-        response.append(schemas.SongRanking(
-            id=song.id,
-            name_english=song.name_english,
-            name_japanese=song.name_japanese,
-            name_romaji=song.name_romaji,
-            total_views=(song.youtube_views or 0) + (song.niconico_views or 0),
-            increment_total=0,
-            increment_youtube=0,
-            increment_niconico=0,
-            views_youtube=song.youtube_views or 0,
-            views_niconico=song.niconico_views or 0,
-            youtube_id=yt_id,
-            niconico_id=nico_id,
-            niconico_thumb_url=nico_thumb,
-            song_type=song.song_type,
-            publish_date=song.publish_date,
-            artist_string=artist_string,
-            vocaloid_string=vocaloid_string,
-            artists=producers,
-            vocalists=vocalists
-        ))
-
-    return response
+    return ranking_rows(db, [{
+        'id': song.id, 'name_english': song.name_english, 'name_japanese': song.name_japanese,
+        'name_romaji': song.name_romaji, 'song_type': song.song_type, 'publish_date': song.publish_date,
+        'youtube_views': song.youtube_views or 0, 'niconico_views': song.niconico_views or 0,
+        'total_views': (song.youtube_views or 0) + (song.niconico_views or 0),
+        'primary_youtube_id': song.primary_youtube_id, 'primary_niconico_id': song.primary_niconico_id,
+    } for song in favorites])
 
 @router.get("/artists", response_model=list[schemas.Artist])
 def get_user_favorite_artists(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):

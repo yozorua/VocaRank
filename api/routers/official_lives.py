@@ -1,6 +1,3 @@
-import io
-import os
-import time
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -9,25 +6,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..database import get_db
 from .. import models, schemas
-from .auth import get_current_user_from_token
+from .auth import get_admin_user
+from ..images import delete_static_file, read_image, save_image
 
 router = APIRouter(redirect_slashes=False)
 
-STATIC_DIR = os.path.join(os.path.dirname(__file__), "../static")
-LIVE_COVER_DIR = os.path.join(STATIC_DIR, "live_covers")
-os.makedirs(LIVE_COVER_DIR, exist_ok=True)
-
-_ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp"}
-_ALLOWED_EXT  = {".jpg", ".jpeg", ".png", ".webp"}
-_MAX_COVER_BYTES = 5 * 1024 * 1024
-
-
-def get_admin_user(
-    current_user: models.User = Depends(get_current_user_from_token),
-) -> models.User:
-    if not getattr(current_user, "is_admin", False):
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return current_user
+LIVE_COVER_FOLDER = "live_covers"
 
 
 def _build_live_out(live: models.OfficialLive) -> schemas.OfficialLiveOut:
@@ -219,12 +203,7 @@ def delete_live(
     # Unassign all playlists first
     for pl in live.playlists:
         pl.live_id = None
-    # Remove cover file if exists
-    if live.cover_url and "/api/static/live_covers/" in live.cover_url:
-        filename = live.cover_url.split("/api/static/live_covers/")[-1].split("?")[0]
-        file_path = os.path.join(LIVE_COVER_DIR, filename)
-        if os.path.isfile(file_path):
-            os.remove(file_path)
+    delete_static_file(live.cover_url, LIVE_COVER_FOLDER)
     db.delete(live)
     db.commit()
 
@@ -242,30 +221,8 @@ async def upload_live_cover(
     if not live:
         raise HTTPException(status_code=404, detail="Official live not found")
 
-    if file.content_type not in _ALLOWED_MIME:
-        raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WEBP images are allowed.")
-    ext = os.path.splitext(file.filename or "")[-1].lower()
-    if ext not in _ALLOWED_EXT:
-        raise HTTPException(status_code=400, detail="Only JPEG, PNG, and WEBP images are allowed.")
-
-    data = await file.read()
-    if len(data) > _MAX_COVER_BYTES:
-        raise HTTPException(status_code=400, detail="File too large. Maximum size is 5MB.")
-
-    from PIL import Image, UnidentifiedImageError
-    try:
-        probe = Image.open(io.BytesIO(data))
-        probe.verify()
-        img = Image.open(io.BytesIO(data)).convert("RGB")
-    except (UnidentifiedImageError, Exception):
-        raise HTTPException(status_code=400, detail="Invalid or corrupted image file.")
-
-    img.thumbnail((800, 800))
-    filename = f"live_{live_id}.jpg"
-    save_path = os.path.join(LIVE_COVER_DIR, filename)
-    img.save(save_path, "JPEG", quality=85)
-
-    live.cover_url = f"/api/static/live_covers/{filename}?v={int(time.time())}"
+    img = await read_image(file)
+    live.cover_url = save_image(img, LIVE_COVER_FOLDER, f"live_{live_id}.jpg", 800)
     db.commit()
     return {"cover_url": live.cover_url}
 
@@ -282,11 +239,6 @@ def remove_live_cover(
     if not live:
         raise HTTPException(status_code=404, detail="Official live not found")
 
-    if live.cover_url and "/api/static/live_covers/" in live.cover_url:
-        filename = live.cover_url.split("/api/static/live_covers/")[-1].split("?")[0]
-        file_path = os.path.join(LIVE_COVER_DIR, filename)
-        if os.path.isfile(file_path):
-            os.remove(file_path)
-
+    delete_static_file(live.cover_url, LIVE_COVER_FOLDER)
     live.cover_url = None
     db.commit()

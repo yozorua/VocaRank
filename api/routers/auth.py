@@ -5,13 +5,12 @@ from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 import jwt
 from datetime import datetime, timedelta
-import os
 
 from vocarank import config
 
 from ..database import get_db
+from ..images import read_image, save_image
 from .. import models, schemas
-import io
 from PIL import Image
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -52,6 +51,11 @@ def get_current_user_from_token(token: str = Depends(oauth2_scheme), db: Session
 def get_editor_user(current_user: models.User = Depends(get_current_user_from_token)) -> models.User:
     if not (getattr(current_user, 'is_editor', False) or getattr(current_user, 'is_admin', False)):
         raise HTTPException(status_code=403, detail="Editor access required")
+    return current_user
+
+def get_admin_user(current_user: models.User = Depends(get_current_user_from_token)) -> models.User:
+    if not getattr(current_user, "is_admin", False):
+        raise HTTPException(status_code=403, detail="Admin access required")
     return current_user
 
 @router.post("/google", response_model=schemas.Token)
@@ -158,48 +162,13 @@ async def upload_avatar(
     db: Session = Depends(get_db)
 ):
     """Uploads, validates, crops, and sets the user's custom avatar"""
-    # 1. Security Validation
-    if file.content_type not in ["image/jpeg", "image/png"]:
-        raise HTTPException(status_code=400, detail="Only JPEG or PNG images are allowed.")
-    
-    contents = await file.read()
-    if len(contents) > 5 * 1024 * 1024: # 5MB limit
-        raise HTTPException(status_code=400, detail="File too large. Maximum size is 5MB.")
-    
-    try:
-        # 2. Process with Pillow
-        image = Image.open(io.BytesIO(contents))
-        # Ensure RGB mode for standardized processing
-        if image.mode in ("RGBA", "P"):
-            image = image.convert("RGB")
-            
-        # 3. Create thumbnail (force 256x256)
-        output_size = (256, 256)
-        image.thumbnail(output_size, Image.Resampling.LANCZOS)
-        
-        # We can also pad it to force exact 256x256 if not square,
-        # but since we're using a frontend cropper, it should already be 1:1.
-        
-        # 4. Save file
-        avatars_dir = os.path.join(os.path.dirname(__file__), "..", "static", "avatars")
-        os.makedirs(avatars_dir, exist_ok=True)
-        filename = f"user_{current_user.id}.webp"
-        filepath = os.path.join(avatars_dir, filename)
-        
-        image.save(filepath, format="WEBP", quality=85)
-        
-        # 5. Update Database
-        import time
-        timestamp = int(time.time())
-        # Save as a relative path so Next.js Image component handles it natively via frontend proxy rewrites
-        # Add ?v=timestamp to bust the aggressive Next.js Image cache
-        current_user.picture_url = f"/api/static/avatars/{filename}?v={timestamp}"
-        db.commit()
-        db.refresh(current_user)
-        
-        return current_user
-        
-    except Exception as e:
-        print(f"Error processing image: {e}")
-        raise HTTPException(status_code=500, detail="Failed to process image.")
+    # The frontend crops to 1:1; the image is stored as a 256 px WEBP. The URL is relative (served
+    # through the website's /api proxy) with ?v= to bust the Next.js image cache.
+    image = await read_image(file, allowed_mime={"image/jpeg", "image/png"}, allowed_ext=None,
+                             type_error="Only JPEG or PNG images are allowed.")
+    current_user.picture_url = save_image(image, "avatars", f"user_{current_user.id}.webp", 256,
+                                          fmt="WEBP", resample=Image.Resampling.LANCZOS)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
 

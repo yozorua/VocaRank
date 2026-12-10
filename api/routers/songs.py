@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import text
 from ..database import get_db
 from .. import models, schemas
-from ..utils import niconico_thumbs, get_artists_for_songs
+from vocarank.song_rows import get_artists_for_songs, niconico_thumbs, ranking_rows
 from vocarank.view_history import build_history
 from typing import List, Optional
 
@@ -31,7 +31,7 @@ def search_songs(
     Supports advanced filters: vocalist filtering (inclusive or exclusive), date range, song type.
     """
     
-    from ..utils import SYNTH_TYPES
+    from vocarank.synth import SYNTH_TYPES
 
     from sqlalchemy import bindparam
 
@@ -137,46 +137,7 @@ def search_songs(
         
     results = db.execute(sql, params).fetchall()
     
-    song_ids = [row[0] for row in results]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(row[0], row[8]) for row in results])
-    
-    response = []
-    for row in results:
-        sid = row[0]
-        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
-        
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-        
-        response.append(schemas.SongRanking(
-            id=sid,
-            name_english=row[1],
-            name_japanese=row[2],
-            name_romaji=row[3],
-            total_views=row[4],
-            increment_total=0,
-            increment_youtube=0,
-            increment_niconico=0,
-            views_youtube=row[5],
-            views_niconico=row[6],
-            youtube_id=yt_id,
-            niconico_id=nico_id,
-            niconico_thumb_url=nico_thumb,
-            song_type=row[9],
-            publish_date=row[10],
-            artist_string=artist_string,
-            vocaloid_string=vocaloid_string,
-            artists=producers,
-            vocalists=vocalists
-        ))
-        
-    return response
+    return ranking_rows(db, results)
 
 
 @router.get("/batch", response_model=List[schemas.SongRanking])
@@ -211,27 +172,7 @@ def get_songs_batch(
     row_map = {row[0]: row for row in rows}
     ordered = [row_map[i] for i in id_list if i in row_map]
 
-    artists_map = get_artists_for_songs(db, [r[0] for r in ordered])
-    thumbs = niconico_thumbs(db, [(r[0], r[8]) for r in ordered])
-
-    response = []
-    for row in ordered:
-        sid = row[0]
-        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        producers = am.get('producers', [])
-        vocalists = am.get('vocalists', [])
-        response.append(schemas.SongRanking(
-            id=sid,
-            name_english=row[1], name_japanese=row[2], name_romaji=row[3],
-            total_views=row[4], views_youtube=row[5], views_niconico=row[6],
-            youtube_id=yt_id, niconico_id=nico_id, niconico_thumb_url=nico_thumb,
-            song_type=row[9], publish_date=row[10],
-            artist_string=" · ".join([p['name'] for p in producers]) if producers else "Unknown",
-            vocaloid_string=" · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown",
-            artists=producers, vocalists=vocalists,
-        ))
-    return response
+    return ranking_rows(db, ordered)
 
 
 @router.get("/{song_id}", response_model=schemas.SongDetail)

@@ -1,4 +1,7 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 from ..database import get_db
 from .. import models, schemas
@@ -53,7 +56,6 @@ def search_artists(
         LIMIT :limit
     """
     
-    from sqlalchemy import text
     results = db.execute(text(sql), params).fetchall()
     
     # Map back to Artist schema
@@ -80,7 +82,6 @@ def list_artist_ids(
     db: Session = Depends(get_db),
 ):
     """Lightweight endpoint for sitemap generation — returns top artist IDs by total views."""
-    from sqlalchemy import text
     rows = db.execute(text("""
         SELECT a.id
         FROM artists a
@@ -94,71 +95,35 @@ def list_artist_ids(
     return [row[0] for row in rows]
 
 
-@router.get("/graph", response_model=dict)
-def get_artist_graph(db: Session = Depends(get_db)):
-    """
-    Returns a network graph of artists based on collaborations.
-    Reads stringified JSON directly from the offline calculate_network_graph.py script.
-    """
-    from sqlalchemy import text
-    import json
-    
-    # Try TTLCache first (in-memory)
+def load_graph(db: Session, cache_key: str, system_cache_key: str) -> dict:
+    """A collaboration graph computed by the network-graph job (scripts/calculate_network_graph.py)
+    and stored in system_cache; kept in the in-memory graph_cache for an hour."""
     from ..cache import graph_cache, cache_lock
     with cache_lock:
-        if "network" in graph_cache:
-            return graph_cache["network"]
-            
-    # Try the persistent cache (system_cache table)
-    sql = "SELECT json_data FROM system_cache WHERE key_name = 'network_graph'"
-    row = db.execute(text(sql)).fetchone()
-    
+        if cache_key in graph_cache:
+            return graph_cache[cache_key]
+    row = db.execute(text("SELECT json_data FROM system_cache WHERE key_name = :k"), {"k": system_cache_key}).fetchone()
     if not row or not row[0]:
-        # If the network-graph job hasn't run yet, return an empty graph
-        return {"nodes": [], "links": []}
-        
+        return {"nodes": [], "links": []}          # the job hasn't run yet
     try:
-        # Parse the JSON string from sqlite back into a dict for FastAPI's response model
-        result = json.loads(row[0]) 
+        result = json.loads(row[0])
     except json.JSONDecodeError:
         return {"nodes": [], "links": []}
-    
-    # Store it back into the TTLCache for fast subsequent access
     with cache_lock:
-        graph_cache["network"] = result
-        
+        graph_cache[cache_key] = result
     return result
+
+
+@router.get("/graph", response_model=dict)
+def get_artist_graph(db: Session = Depends(get_db)):
+    """Producer collaboration graph."""
+    return load_graph(db, "network", "network_graph")
+
 
 @router.get("/graph/vocalists", response_model=dict)
 def get_vocalist_graph(db: Session = Depends(get_db)):
-    """
-    Returns a network graph of explicit vocalists collaborations.
-    Reads stringified JSON directly from the offline calculate_network_graph.py script.
-    """
-    from sqlalchemy import text
-    import json
-    
-    from ..cache import graph_cache, cache_lock
-    with cache_lock:
-        if "vocalist_network" in graph_cache:
-            return graph_cache["vocalist_network"]
-            
-    # Try the persistent cache (system_cache table)
-    sql = "SELECT json_data FROM system_cache WHERE key_name = 'vocalist_network_graph'"
-    row = db.execute(text(sql)).fetchone()
-    
-    if not row or not row[0]:
-        return {"nodes": [], "links": []}
-        
-    try:
-        result = json.loads(row[0]) 
-    except json.JSONDecodeError:
-        return {"nodes": [], "links": []}
-    
-    with cache_lock:
-        graph_cache["vocalist_network"] = result
-        
-    return result
+    """Vocalist collaboration graph."""
+    return load_graph(db, "vocalist_network", "vocalist_network_graph")
 
 
 @router.get("/{artist_id}", response_model=schemas.Artist)
@@ -215,8 +180,7 @@ def get_artist_songs(
     """
     Get songs associated with a specific artist.
     """
-    from sqlalchemy import text
-    from ..utils import niconico_thumbs, get_artists_for_songs
+    from vocarank.song_rows import ranking_rows
     
     order_clause = "total_views DESC"
     if sort_by == 'publish_date':
@@ -249,46 +213,7 @@ def get_artist_songs(
         return []
 
     # 2. Enrich with all artists for these songs (to show "feat. X" etc.)
-    song_ids = [row[0] for row in results]
-    artists_map = get_artists_for_songs(db, song_ids)
-    thumbs = niconico_thumbs(db, [(row[0], row[8]) for row in results])
-    
-    response = []
-    for row in results:
-        sid = row[0]
-        yt_id, nico_id, nico_thumb = row[7], row[8], thumbs.get(sid)
-        
-        am = artists_map.get(sid, {'producers': [], 'vocalists': []})
-        
-        producers = am['producers']
-        vocalists = am['vocalists']
-        
-        artist_string = " · ".join([p['name'] for p in producers]) if producers else "Unknown"
-        vocaloid_string = " · ".join([v['name'] for v in vocalists]) if vocalists else "Unknown"
-        
-        response.append(schemas.SongRanking(
-            id=sid,
-            name_english=row[1],
-            name_japanese=row[2],
-            name_romaji=row[3],
-            total_views=row[4],
-            increment_total=0,
-            increment_youtube=0,
-            increment_niconico=0,
-            views_youtube=row[5],
-            views_niconico=row[6],
-            youtube_id=yt_id,
-            niconico_id=nico_id,
-            niconico_thumb_url=nico_thumb,
-            song_type=row[9],
-            publish_date=row[10],
-            artist_string=artist_string,
-            vocaloid_string=vocaloid_string,
-            artists=producers,
-            vocalists=vocalists
-        ))
-        
-    return response
+    return ranking_rows(db, results)
 
 @router.get("/{artist_id}/song-dates", response_model=List[dict])
 def get_artist_song_dates(
@@ -304,7 +229,6 @@ def get_artist_song_dates(
         if artist_id in song_dates_cache:
             return song_dates_cache[artist_id]
 
-    from sqlalchemy import text
     sql = """
         SELECT CAST(SUBSTR(s.publish_date, 1, 4) AS INTEGER) AS year,
                COUNT(*) AS count
