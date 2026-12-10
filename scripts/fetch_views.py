@@ -44,20 +44,34 @@ def _redact(url: str) -> str:
     """Hide API keys before a URL is written to the log."""
     return re.sub(r'([?&]key=)[^&]+', r'\1[REDACTED]', url)
 
+RETRY_DELAYS_S = (2, 5)   # transient errors (timeouts, connection resets, SSL EOF, HTTP 5xx/429) are retried
+
+
 def make_request(url: str, headers: Dict[str, str] = {}, data: bytes = None) -> Dict[str, Any]:
-    req = urllib.request.Request(url, headers=headers, data=data)
-    try:
-        # Timeout matters: a hung request once kept a run (and its DB transaction) alive for 2 months.
-        with urllib.request.urlopen(req, timeout=30) as response:
-            if response.status == 200:
-                content = response.read().decode('utf-8')
-                return json.loads(content)
-    except urllib.error.HTTPError as e:
-        log_message("ERROR", f"HTTP Error {e.code} for {_redact(url)}: {e.reason}")
-        if e.code == 403:
-             raise YouTubeQuotaExceeded(f"HTTP 403: {e.reason}")
-    except Exception as e:
-        log_message("ERROR", f"Error fetching {_redact(url)}: {e}")
+    """GET/POST and parse JSON. Returns None on failure; raises YouTubeQuotaExceeded on 403.
+    A transient failure is retried (RETRY_DELAYS_S) so it no longer drops a whole batch of 50."""
+    for attempt in range(len(RETRY_DELAYS_S) + 1):
+        req = urllib.request.Request(url, headers=headers, data=data)
+        transient = False
+        try:
+            # Timeout matters: a hung request once kept a run (and its DB transaction) alive for 2 months.
+            with urllib.request.urlopen(req, timeout=30) as response:
+                if response.status == 200:
+                    content = response.read().decode('utf-8')
+                    return json.loads(content)
+        except urllib.error.HTTPError as e:
+            if e.code == 403:
+                log_message("ERROR", f"HTTP Error {e.code} for {_redact(url)}: {e.reason}")
+                raise YouTubeQuotaExceeded(f"HTTP 403: {e.reason}")
+            transient = e.code >= 500 or e.code == 429
+            log_message("WARNING" if transient else "ERROR", f"HTTP Error {e.code} for {_redact(url)}: {e.reason}")
+        except Exception as e:   # URLError, timeout, ConnectionResetError, ssl.SSLError (EOF), ...
+            transient = True
+            log_message("WARNING", f"Error fetching {_redact(url)}: {e}")
+        if not transient or attempt == len(RETRY_DELAYS_S):
+            break
+        time.sleep(RETRY_DELAYS_S[attempt])
+        log_message("INFO", f"Retrying ({attempt + 1}/{len(RETRY_DELAYS_S)}): {_redact(url)}")
     return None
 
 def fetch_youtube_views(video_ids: List[str], api_key: str) -> Tuple[Dict[str, int], bool, Set[str]]:
@@ -375,7 +389,8 @@ def main():
     log_message("SUCCESS", f"Finished checking {total_songs} songs. Total Updates Found -> Niconico: {total_nico_updates} | YouTube: {total_yt_updates} | primary-PV switches recorded: {total_adjustments}.")
     log_message("INFO", "Note: The Niconico Snapshot Search API only updates data once per day (5:00 AM JST). Niconico updates will correctly be 0 if running multiple times per day.")
 
-    if args.mode == 'all':
+    # The daily snapshot belongs to the full run only (a single-song run must not snapshot every song).
+    if args.mode == 'all' and not args.id:
         today_date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
         log_message("INFO", f"Saving daily snapshots for {today_date}...")
         try:

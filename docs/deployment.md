@@ -151,38 +151,22 @@ sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d vocarank.live -d www.vocarank.live
 ```
 
-## 8. Cron Jobs
+## 8. Scheduled jobs (worker)
 
-Install with `crontab -e`. See `crontab.example` for the full reference.
+The data jobs run in the `vocarank-worker` systemd service (no crontab). Install it with the
+other units (see `deploy/README.md`):
 
-```cron
-# Fetch new songs (midnight)
-0 0 * * * /opt/vocarank/run_vocarank.sh fetch-new
-
-# Refresh old song metadata (1 AM)
-0 1 * * * /opt/vocarank/run_vocarank.sh update-existing --songs 20000
-
-# Refresh newest songs (2 AM)
-0 2 * * * /opt/vocarank/run_vocarank.sh update-existing --newest-songs 20000
-
-# Refresh artist profiles (3 AM)
-0 3 * * * /opt/vocarank/run_vocarank.sh update-existing --artists 10000
-
-# Fetch all views + create daily snapshot (8:01 AM)
-1 8 * * * /opt/vocarank/run_vocarank.sh views all
-
-# Fetch popular-song views (every hour except during full fetch window)
-0 0-7,9-23 * * * /opt/vocarank/run_vocarank.sh views popular
-
-# Pre-warm ranking cache (every hour)
-0 * * * * /opt/vocarank/run_vocarank.sh rankings
-
-# Pre-calculate vocaloid stats (midnight)
-0 0 * * * /opt/vocarank/run_vocarank.sh vocaloid-stats
-
-# Daily PostgreSQL backup (4:30 AM), 14-day rotation
-30 4 * * * /opt/vocarank/database_backup.sh --daily-dump /opt/vocarank/database/backups
+```bash
+sudo cp deploy/vocarank-worker.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now vocarank-worker
+python3 -m vocarank.worker --list
 ```
+
+The schedule is in `vocarank/jobs/schedule.py` (Asia/Taipei): all-song views and the daily
+snapshot at 08:01, popular-song views hourly, rankings cache at :10, per-artist totals at :15,
+statistics at 00:20, database backup at 04:30. The VocaDB dump import and the VocaDB API sync
+are defined there too but stay disabled until the dump URL and VocaDB API access work.
 
 ## 9. Verify
 

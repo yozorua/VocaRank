@@ -50,7 +50,7 @@ Live site: **[vocarank.live](https://vocarank.live)**
 | Database | PostgreSQL 16 |
 | Auth | Google OAuth (NextAuth) + FastAPI JWT (7-day tokens) |
 | Charts | Recharts, D3-force, react-player |
-| Data pipeline | Python + psycopg2, VocaDB API, YouTube Data API v3 |
+| Data pipeline | Python + psycopg2, VocaDB data dump + polite API client, YouTube Data API v3; jobs run in a worker service |
 
 ---
 
@@ -65,10 +65,14 @@ VocaRank/
 │   │                     #   votes, statistics, playlists, official_lives, about
 │   ├── cache.py          # In-memory TTLCache singletons (1-hour TTL)
 │   └── utils.py          # SYNTH_TYPES, shared helpers
+├── vocarank/             # Shared Python package (API + jobs)
+│   ├── config.py         # All settings, read from the environment / .env
+│   ├── worker.py         # Scheduled jobs service (replaces cron); schedule in jobs/schedule.py
+│   ├── rankings.py       # The ranking queries (used by the API and the cache job)
+│   └── sources/vocadb/   # Polite VocaDB API client + incremental sync
 ├── scripts/              # Data pipeline (run as Python modules from root)
-│   ├── core.py           # Shared DB connection, VocaDB API helpers
-│   ├── fetch_new.py      # Pull new songs/artists from VocaDB
-│   ├── update_existing.py# Rolling metadata refresh
+│   ├── core.py           # Shared DB connection and logging
+│   ├── import_dump.py    # VocaDB data dump import (bulk metadata)
 │   ├── fetch_views.py    # YouTube + NicoNico view counts + daily snapshots
 │   ├── calculate_rankings_cache.py        # Pre-warm ranking_cache table
 │   ├── calculate_vocaloid_stats_cache.py  # Pre-warm statistic_cache table
@@ -84,9 +88,10 @@ VocaRank/
 │   ├── deployment.md     # Production setup (Ubuntu, systemd, NGINX, cron)
 │   ├── database.md       # Schema, size estimates, tuning, backups
 │   └── admin.md          # Admin/editor roles, Official Lives
-├── run_vocarank.sh       # Wrapper for all data pipeline commands
+├── migrations/           # Alembic database migrations
+├── deploy/               # systemd units (api, web, worker)
+├── run_vocarank.sh       # Manual commands (run a job now, one song's views, dump import)
 ├── database_backup.sh    # PostgreSQL dump + rotation script
-├── crontab.example       # Reference crontab for production
 └── .env.example          # Environment variable template
 ```
 
@@ -148,26 +153,26 @@ Google OAuth: set the Authorized JavaScript origin to your domain and the redire
 
 ## Data Pipeline
 
-All commands log to `logs/cron.log`. Run from the repo root.
+The scheduled jobs run in the **worker** (`vocarank-worker` systemd service, `python3 -m vocarank.worker`);
+the schedule is in `vocarank/jobs/schedule.py`. Each run takes a lock (no overlap), has a timeout and is
+recorded in the `job_runs` table; output goes to `journalctl -u vocarank-worker`.
 
 ```bash
-./run_vocarank.sh fetch-new                             # Pull new songs/artists from VocaDB
-./run_vocarank.sh update-existing --songs 20000         # Refresh old song metadata (rolling)
-./run_vocarank.sh update-existing --newest-songs 20000  # Refresh recently-added songs
-./run_vocarank.sh update-existing --artists 10000       # Refresh artist profiles (rolling)
-./run_vocarank.sh update-existing --song <id>           # Force-update a single song
-./run_vocarank.sh views all                             # Fetch all-song views + daily snapshot
-./run_vocarank.sh views popular                         # Fetch popular-song views only
-./run_vocarank.sh views-song <id>                       # Fetch views for one song
-./run_vocarank.sh rankings                              # Pre-warm ranking_cache table
-./run_vocarank.sh vocaloid-stats                        # Pre-warm statistic_cache table
+python3 -m vocarank.worker --list            # schedule and each job's last run
+./run_vocarank.sh views all                  # run a job now (same lock as the worker): views all|popular,
+./run_vocarank.sh rankings                   #   rankings, vocaloid-stats, artist-stats
+./run_vocarank.sh views-song <id>            # Fetch views for one song
+./run_vocarank.sh import-dump --download --only-if-new   # VocaDB data dump import
 ```
+
+Song and artist metadata come from the VocaDB data dump; changes between dumps come from the VocaDB API
+through `vocarank/sources/vocadb` only (at most one request per second, stops on 403/429).
 
 ---
 
 ## Further Reading
 
-- [Deployment Guide](docs/deployment.md) — Ubuntu setup, systemd services, NGINX, SSL, cron jobs
+- [Deployment Guide](docs/deployment.md) — Ubuntu setup, systemd services (api, web, worker), NGINX, SSL
 - [Database](docs/database.md) — Schema, size & growth estimates, PostgreSQL tuning, backups
 - [Admin & Editor Guide](docs/admin.md) — Granting roles, Official Lives, announcements
 - [VocaDB](https://vocadb.net) — Song and artist metadata is sourced from VocaDB, a community-maintained Vocaloid music database

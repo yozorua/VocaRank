@@ -171,13 +171,17 @@ def get_artist(artist_id: int, db: Session = Depends(get_db)):
     if not artist:
         raise HTTPException(status_code=404, detail="Artist not found")
 
-    # Calculate active range
-    from sqlalchemy import func
-    dates = db.query(
-        func.min(models.Song.publish_date),
-        func.max(models.Song.publish_date)
-    ).join(models.song_artists, models.Song.id == models.song_artists.c.song_id)\
-     .filter(models.song_artists.c.artist_id == artist_id).first()
+    # Active range: precomputed hourly in artist_stats (vocarank/jobs/artist_stats.py). An artist
+    # added since the last refresh has no row yet: compute it directly then.
+    from sqlalchemy import func, text
+    dates = db.execute(text("SELECT first_song_date, last_song_date FROM artist_stats WHERE artist_id = :id"),
+                       {"id": artist_id}).first()
+    if dates is None:
+        dates = db.query(
+            func.min(models.Song.publish_date),
+            func.max(models.Song.publish_date)
+        ).join(models.song_artists, models.Song.id == models.song_artists.c.song_id)\
+         .filter(models.song_artists.c.artist_id == artist_id).first()
 
     artist.first_song_date = dates[0]
     artist.last_song_date = dates[1]
