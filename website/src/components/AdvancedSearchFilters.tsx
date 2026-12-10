@@ -45,15 +45,6 @@ const SORT_OPTIONS = [
     { value: 'publish_date', labelKey: 'filter_sort_date' },
 ];
 
-const SYNTH_ARTIST_TYPES = [
-    'Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO',
-    'AIVOICE', 'VOICEVOX', 'NewType', 'Voiceroid', 'ACEVirtualSinger',
-    'VoiSona', 'OtherVoiceSynthesizer',
-];
-
-function isSynthType(type: string) {
-    return SYNTH_ARTIST_TYPES.includes(type);
-}
 
 export default function AdvancedSearchFilters({
     initialFilters,

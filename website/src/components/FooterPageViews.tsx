@@ -20,7 +20,7 @@ export default function FooterPageViews({ page, label }: Props) {
                     const data = await getRes.json();
                     setViews(data.view_count);
                 }
-            } catch (err) {
+            } catch {
                 // Ignore error
             }
         };

@@ -1,10 +1,7 @@
 
 import { getArtist, getArtistSongs, getArtistSongDates } from '@/lib/api';
-import RankingTable from '@/components/RankingTable';
 import ArtistSongsClient from '@/components/ArtistSongsClient';
 import ArtistPublishHistogram from '@/components/ArtistPublishHistogram';
-import { getTranslations } from 'next-intl/server';
-import { Link } from '@/i18n/navigation';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
@@ -49,8 +46,7 @@ interface ArtistPageProps {
 }
 
 export default async function ArtistPage({ params }: ArtistPageProps) {
-    const { locale, id } = await params;
-    const t = await getTranslations({ locale, namespace: 'ArtistPage' });
+    const { id } = await params;
 
     const artistId = parseInt(id);
     if (isNaN(artistId)) notFound();

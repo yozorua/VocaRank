@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Link } from '@/i18n/navigation';
 import {
     createAnnouncement, updateAnnouncement, deleteAnnouncement,
     createRoadmapItem, updateRoadmapItem, deleteRoadmapItem,

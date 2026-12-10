@@ -57,7 +57,7 @@ export default function FavoriteButton({ id, type, initialState = false, variant
                             return; // Skip normal check
                         }
                     }
-                } catch (e) {
+                } catch {
                     localStorage.removeItem('pendingFavorite');
                 }
             }

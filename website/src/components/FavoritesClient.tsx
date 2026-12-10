@@ -7,7 +7,6 @@ import { API_BASE_URL } from '@/lib/api';
 import { SongRanking, Artist } from '@/types';
 import RankingTable from '@/components/RankingTable';
 import { Link } from '@/i18n/navigation';
-import NoThumbnail from '@/components/NoThumbnail';
 import { formatArtistType } from '@/lib/formatArtistType';
 import PlaylistCard from '@/components/playlist/PlaylistCard';
 

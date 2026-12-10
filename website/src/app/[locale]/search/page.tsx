@@ -12,7 +12,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     };
 }
 import { SongRanking, Artist } from '@/types';
-import { Link } from '@/i18n/navigation';
 import SearchResultsClient from '@/components/SearchResultsClient';
 import SearchPageInputClient from '@/components/SearchPageInputClient';
 import AdvancedSearchFiltersClient from '@/components/AdvancedSearchFiltersClient';
@@ -95,13 +94,6 @@ export default async function SearchPage({ searchParams, params }: SearchPagePro
             console.error('Search failed', e);
         }
     }
-
-    // Helper to pick name based on locale
-    const getArtistName = (artist: Artist) => {
-        if (locale === 'ja') return artist.name_japanese || artist.name_default;
-        if (locale === 'en') return artist.name_english || artist.name_default;
-        return artist.name_default;
-    };
 
     return (
         <div className="max-w-[var(--max-width)] mx-auto px-6 py-2 md:py-2">

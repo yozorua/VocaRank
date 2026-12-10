@@ -1,7 +1,7 @@
 'use client';
 
 import { Link } from '@/i18n/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import MosaicCover from '@/components/playlist/MosaicCover';
 
 type PlaylistSong = {

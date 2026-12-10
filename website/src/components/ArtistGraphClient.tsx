@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { API_BASE_URL } from '@/lib/api';
-import { useRouter } from '@/i18n/navigation';
 import { forceCollide } from 'd3-force';
 
 
@@ -198,7 +197,7 @@ export default function ArtistGraphClient({ apiEndpoint = '/artists/graph', defa
             if (graphInstanceRef.current) {
                 try {
                     graphInstanceRef.current._destructor();
-                } catch (e) { }
+                } catch { }
                 graphInstanceRef.current = null;
             }
         };

@@ -23,10 +23,6 @@ export default function SongInfo({ song }: { song: SongDetail }) {
         return `${y}/${m}/${d}`;
     };
 
-    const getTypeColor = (type: string | null) => {
-        return 'text-gray-300';
-    };
-
     // Format duration MM:SS
     const formatDuration = (seconds: number | null | undefined) => {
         if (!seconds) return '-';
@@ -98,7 +94,7 @@ export default function SongInfo({ song }: { song: SongDetail }) {
                             <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--text-secondary)] mb-2">
                                 {t('type')}
                             </span>
-                            <span className={`font-sans font-bold text-xl tracking-wider leading-none ${getTypeColor(song.song_type)}`}>{song.song_type}</span>
+                            <span className={`font-sans font-bold text-xl tracking-wider leading-none text-gray-300`}>{song.song_type}</span>
                         </div>
 
                         {/* Duration Cell */}

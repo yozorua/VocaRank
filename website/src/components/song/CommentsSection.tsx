@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { API_BASE_URL } from '@/lib/api';
-import Image from 'next/image';
 
 interface CommentUser {
     id: number;
@@ -116,7 +115,6 @@ export default function CommentsSection({ songId }: { songId: number }) {
                     <div className="text-center text-[var(--text-secondary)] text-sm py-10">{t('loading_comments', { defaultMessage: 'Loading comments...' })}</div>
                 ) : comments.length > 0 ? (
                     comments.map(comment => {
-                        const isOwner = session?.user?.email && (session as any).user?.id === comment.user_id; // Check ownership using API token or ID if available
 
                         // Fallback simple ownership check since NextAuth doesn't expose ID directly by default without callbacks
                         // Assuming your API gives back the user_id for the comment. We might need a better way to check if current user matches comment user.

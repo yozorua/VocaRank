@@ -1,10 +1,8 @@
 import { getSong } from '@/lib/api';
 import SongInfo from '@/components/SongInfo';
 import SongPlayer from '@/components/SongPlayer';
-import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import CommentsSection from '@/components/song/CommentsSection';
 import IntroductionSection from '@/components/IntroductionSection';
 import ViewHistoryChart from '@/components/ViewHistoryChart';
@@ -50,9 +48,8 @@ interface PageProps {
 }
 
 export default async function SongDetailPage({ params }: PageProps) {
-    const { id, locale } = await params;
+    const { id } = await params;
     const songId = parseInt(id, 10);
-    const t = await getTranslations('SongDetailPage'); // Added t for translations
 
     if (isNaN(songId)) {
         notFound();
@@ -82,7 +79,7 @@ export default async function SongDetailPage({ params }: PageProps) {
                 <CommentsSection songId={song.id} />
             </div>
         );
-    } catch (e) {
+    } catch {
         notFound();
     }
 }

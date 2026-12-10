@@ -26,7 +26,6 @@ const rankColor = (rank: number) => MEDAL[rank] ?? 'rgba(255,255,255,0.35)';
 
 const CARD_W_PX = 640;  // desktop landscape width (4:3 with 480px height)
 const CARD_H_PX = 480;   // taller cards
-const GAP_PX = 12;
 const INTERVAL_MS = 8000;
 
 /** Podium-specific thumbnail: maxresdefault → hqdefault → mqdefault → niconico */
@@ -76,13 +75,6 @@ export default function PodiumScroll({ songs, locale }: Props) {
     const logicalIdx = useRef(0);
     const timer = useRef<ReturnType<typeof setInterval> | null>(null);
     const isJumping = useRef(false); // suppress interaction pause during silent jump
-
-    // Compute card width responsively (clamped to viewport width)
-    const getCardWidth = () => {
-        const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-        // On mobile we want the card to be ~90vw so it fills the screen nicely
-        return Math.min(CARD_W_PX, Math.floor(vw * 0.88));
-    };
 
     // Scroll to a position in the tripled list — reads actual DOM position so it works
     // on every device/padding/gap combination without hardcoded pixel offsets.

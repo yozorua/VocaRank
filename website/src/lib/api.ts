@@ -1,4 +1,6 @@
 import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { SongRanking, RankingMode, SongDetail, Artist } from '@/types';
+import { getSession } from 'next-auth/react';
 const getBaseUrl = () => {
     if (typeof window !== 'undefined') {
         return process.env.NEXT_PUBLIC_API_URL || '/api';
@@ -8,8 +10,6 @@ const getBaseUrl = () => {
 };
 export const API_BASE_URL = getBaseUrl();
 
-import { SongRanking, RankingMode, SongDetail, Artist } from '@/types';
-import { getSession } from 'next-auth/react';
 
 export const fetcher = async (url: string, options: RequestInit = {}) => {
     // Attempt to get the NextAuth session to attach our custom API token
@@ -151,10 +151,8 @@ export const getArtistSongDates = async (id: number): Promise<{ year: number; co
     return fetcher(`/artists/${id}/song-dates`);
 };
 
-// ── About page ────────────────────────────────────────────────────────────────
+// ── About page (reads are done server-side in app/[locale]/about/page.tsx) ──────
 
-export const getFounder = () => fetcher('/about/founder');
-export const getAnnouncements = () => fetcher('/about/announcements');
 export const createAnnouncement = (data: { title: string; content: string; pinned: boolean }) =>
     fetcher('/about/announcements', { method: 'POST', body: JSON.stringify(data) });
 export const updateAnnouncement = (id: number, data: { title?: string; content?: string; pinned?: boolean }) =>
@@ -162,7 +160,6 @@ export const updateAnnouncement = (id: number, data: { title?: string; content?:
 export const deleteAnnouncement = (id: number) =>
     fetcher(`/about/announcements/${id}`, { method: 'DELETE' });
 
-export const getRoadmap = () => fetcher('/about/roadmap');
 export const createRoadmapItem = (data: { title: string; description?: string; status: string; display_order: number; event_date?: string; title_zh_tw?: string; title_ja?: string; description_zh_tw?: string; description_ja?: string }) =>
     fetcher('/about/roadmap', { method: 'POST', body: JSON.stringify(data) });
 export const updateRoadmapItem = (id: number, data: { title?: string; description?: string; status?: string; display_order?: number; event_date?: string; title_zh_tw?: string; title_ja?: string; description_zh_tw?: string; description_ja?: string }) =>
@@ -170,8 +167,6 @@ export const updateRoadmapItem = (id: number, data: { title?: string; descriptio
 export const deleteRoadmapItem = (id: number) =>
     fetcher(`/about/roadmap/${id}`, { method: 'DELETE' });
 
-export const getReports = (type?: string) =>
-    fetcher(`/about/reports${type ? `?report_type=${type}` : ''}`);
 export const getMyUpvotes = () => fetcher('/about/reports/me');
 export const createReport = (data: { report_type: string; title: string; description?: string }) =>
     fetcher('/about/reports', { method: 'POST', body: JSON.stringify(data) });
@@ -200,7 +195,6 @@ export const updateArtistIntroduction = (id: number, body: IntroBody) =>
 
 // ── About contributors ────────────────────────────────────────────────────────
 
-export const getContributors = () => fetcher('/about/contributors');
 export const createContributor = (data: { user_id: number; role?: string; display_order?: number }) =>
     fetcher('/about/contributors', { method: 'POST', body: JSON.stringify(data) });
 export const updateContributor = (id: number, data: { role?: string; display_order?: number }) =>

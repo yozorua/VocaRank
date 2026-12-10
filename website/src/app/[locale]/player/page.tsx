@@ -218,14 +218,6 @@ export default function PlayerPage() {
         setDuration(d);
     }, []);
 
-    const handleSeek = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-        if (!playerRef.current) return;
-        const bounds = e.currentTarget.getBoundingClientRect();
-        const percent = (e.clientX - bounds.left) / bounds.width;
-        playerRef.current.seekTo(percent);
-        setProgress(percent);
-    }, []);
-
     const formatTime = (seconds: number) => {
         if (!seconds) return '0:00';
         const m = Math.floor(seconds / 60);
@@ -310,7 +302,6 @@ export default function PlayerPage() {
 
     if (!isMounted || !currentSong) return null;
 
-    const isLooping = loopMode !== 'off';
     const displayProgress = isNicoSong ? nicoProgress : progress;
     const displayDuration = isNicoSong ? nicoDuration : duration;
 
@@ -852,7 +843,7 @@ export default function PlayerPage() {
                     </div>
                 </div>
 
-            </div> {/* <-- END NEW FULL-HEIGHT WRAPPER */}
+            </div>
 
             {/* Toast Notification overlay */}
             <div className={`fixed bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 pointer-events-none ${showCopied ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>

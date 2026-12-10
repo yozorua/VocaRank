@@ -24,7 +24,7 @@ export default function MoodVoting({ songId, initialVotes }: { songId: number, i
                         setActiveVote(data.vote_type);
                     }
                 }
-            } catch (e) { }
+            } catch { }
         };
         checkVote();
     }, [songId]);

@@ -2,7 +2,7 @@
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Image from "next/image";
 import { fetcher, API_BASE_URL } from "@/lib/api";
@@ -107,7 +107,7 @@ export default function ProfilePage() {
             if (update) {
                 await update({ name: selectedName, email: selectedEmail });
             }
-        } catch (error) {
+        } catch {
             setSaveMessage({ text: t('save_error'), type: 'error' });
         } finally {
             setSaving(false);
@@ -528,7 +528,7 @@ export default function ProfilePage() {
                                         let displayName = c.name;
                                         try {
                                             displayName = new Intl.DisplayNames([locale], { type: 'region' }).of(c.code) || c.name;
-                                        } catch (e) {
+                                        } catch {
                                             // Fallback to english
                                         }
                                         return (
