@@ -31,7 +31,7 @@ def test_schedule_matches_the_old_crontab():
     # The crontab lines the worker replaced (2026-12-10), plus jobs added since.
     expected = {'views-all': '1 8 * * *', 'views-popular': '0 0-7,10-23 * * *', 'rankings': '10 * * * *',
                 'vocaloid-stats': '20 0 * * *', 'backup': '30 4 * * *',
-                'artist-stats': '15 * * * *'}   # added 2026-12-10
+                'artist-stats': '15 * * * *', 'network-graph': '40 0 * * *'}   # added 2026-12-10
     assert {j.name: j.cron for j in JOBS if j.enabled} == expected
     assert len(JOBS_BY_NAME) == len(JOBS)
     assert all(j.timeout_s > 0 for j in JOBS)

@@ -32,7 +32,7 @@ _SQL_OVER_TIME = """
     WHERE s.publish_date IS NOT NULL
       AND LENGTH(s.publish_date) >= 4
       AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
     GROUP BY month
     ORDER BY month ASC
 """
@@ -44,7 +44,7 @@ _SQL_ENGINE_OVER_TIME = """
             THEN SUBSTR(s.publish_date, 1, 7)
             ELSE SUBSTR(s.publish_date, 1, 4) || '-01'
         END AS month,
-        a.artist_type AS engine,
+        CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS engine,
         COUNT(DISTINCT s.id) AS count
     FROM songs s
     JOIN song_artists sa ON s.id = sa.song_id
@@ -52,19 +52,19 @@ _SQL_ENGINE_OVER_TIME = """
     WHERE s.publish_date IS NOT NULL
       AND LENGTH(s.publish_date) >= 4
       AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
     GROUP BY month, engine
     ORDER BY month ASC
 """
 
 _SQL_DISTRIBUTION = """
-    SELECT a.artist_type AS type,
+    SELECT CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS type,
            COUNT(DISTINCT s.id) AS count
     FROM songs s
     JOIN song_artists sa ON s.id = sa.song_id
     JOIN artists a ON sa.artist_id = a.id
     WHERE s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+      AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
     GROUP BY type
     ORDER BY count DESC
 """
@@ -78,7 +78,7 @@ _SQL_RATIO_BY_RANGE = """
         JOIN song_artists sa ON s.id = sa.song_id
         JOIN artists a ON sa.artist_id = a.id
         WHERE s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
           AND s.youtube_views IS NOT NULL AND s.youtube_views > 0
           AND s.niconico_views IS NOT NULL AND s.niconico_views > 0
     ),

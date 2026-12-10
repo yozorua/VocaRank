@@ -26,7 +26,7 @@ def calculate_network_graph():
         FROM artists a
         LEFT JOIN song_artists sa ON a.id = sa.artist_id
         LEFT JOIN songs s ON sa.song_id = s.id
-        WHERE a.artist_type IN ('Producer', 'Circle', 'Other Group')
+        WHERE a.artist_type IN ('Producer', 'Circle', 'OtherGroup')
           AND EXISTS (
               SELECT 1 FROM song_artists sa_voc 
               JOIN artists a_voc ON sa_voc.artist_id = a_voc.id 

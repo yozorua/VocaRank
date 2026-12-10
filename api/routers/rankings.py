@@ -44,11 +44,13 @@ def get_daily_ranking(response: Response, params: dict = Depends(common_params),
     elif sort_key == 'niconico': sort_key = 'increment_niconico'
     elif sort_key == 'total':    sort_key = 'increment_total'
 
-    key_str = json.dumps(('daily', sort_key, 100, params['song_type'], params['vocaloid_only']))
-    cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-    if cached:
-        response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-        return json.loads(cached.data)[:params['limit']]
+    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
+    if params['limit'] <= 100:                     # the cache holds the top 100
+        key_str = json.dumps(('daily', sort_key, 100, params['song_type'], params['vocaloid_only']))
+        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
+        if cached:
+            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
+            return json.loads(cached.data)[:params['limit']]
     
     return get_gain_ranking(db, 1, **params)
 
@@ -59,11 +61,13 @@ def get_weekly_ranking(response: Response, params: dict = Depends(common_params)
     elif sort_key == 'niconico': sort_key = 'increment_niconico'
     elif sort_key == 'total':    sort_key = 'increment_total'
 
-    key_str = json.dumps(('weekly', sort_key, 100, params['song_type'], params['vocaloid_only']))
-    cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-    if cached:
-        response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-        return json.loads(cached.data)[:params['limit']]
+    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
+    if params['limit'] <= 100:                     # the cache holds the top 100
+        key_str = json.dumps(('weekly', sort_key, 100, params['song_type'], params['vocaloid_only']))
+        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
+        if cached:
+            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
+            return json.loads(cached.data)[:params['limit']]
         
     return get_gain_ranking(db, 7, **params)
 
@@ -74,11 +78,13 @@ def get_monthly_ranking(response: Response, params: dict = Depends(common_params
     elif sort_key == 'niconico': sort_key = 'increment_niconico'
     elif sort_key == 'total':    sort_key = 'increment_total'
 
-    key_str = json.dumps(('monthly', sort_key, 100, params['song_type'], params['vocaloid_only']))
-    cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-    if cached:
-        response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-        return json.loads(cached.data)[:params['limit']]
+    params = {**params, 'sort_by': sort_key}   # the live query sorts by the same key the cache uses
+    if params['limit'] <= 100:                     # the cache holds the top 100
+        key_str = json.dumps(('monthly', sort_key, 100, params['song_type'], params['vocaloid_only']))
+        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
+        if cached:
+            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
+            return json.loads(cached.data)[:params['limit']]
         
     return get_gain_ranking(db, 30, **params)
 
@@ -91,11 +97,12 @@ def get_total_ranking(
     sort_by: str = Query('total', enum=['total', 'youtube', 'niconico'], description="Sort by metric"),
     db: Session = Depends(get_db)
 ):
-    key_str = json.dumps(('total', sort_by, 100, song_type, vocaloid_only))
-    cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
-    if cached:
-        response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
-        return json.loads(cached.data)[:limit]
+    if limit <= 100:                               # the cache holds the top 100
+        key_str = json.dumps(('total', sort_by, 100, song_type, vocaloid_only))
+        cached = db.query(RankingCache).filter(RankingCache.cache_key == key_str).first()
+        if cached:
+            response.headers["Cache-Control"] = "public, max-age=3600, stale-while-revalidate=300"
+            return json.loads(cached.data)[:limit]
         
     return [schemas.SongRanking(**row) for row in total_ranking(db, limit, song_type, vocaloid_only, sort_by)]
 

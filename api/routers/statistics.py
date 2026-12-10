@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from ..database import get_db
-from ..cache import cache_lock
+from ..cache import cache_lock, stats_cache
 from ..models import SiteView, StatisticCache
 from datetime import datetime
 import pytz
@@ -15,7 +15,8 @@ router = APIRouter(
 )
 
 # In-memory application cache specifically for these heavy analytical queries
-STATS_CACHE = {}
+# Expires after an hour (it was a plain dict: new stats appeared only after an API restart).
+STATS_CACHE = stats_cache
 # Prevents multiple threads from running the same heavy computation simultaneously
 _site_stats_lock = threading.Lock()
 
@@ -67,7 +68,7 @@ def get_site_stats(db: Session = Depends(get_db)):
 
         from sqlalchemy import text as sql_text
 
-        SYNTH_IN = "('Vocaloid','UTAU','CeVIO','SynthesizerV','Neutrino','VoiSona','OtherVoiceSynthesizer')"
+        SYNTH_IN = "('Vocaloid','UTAU','CeVIO','SynthesizerV','NEUTRINO','VoiSona','OtherVoiceSynthesizer')"
         TYPE_IN  = "('Original','Remix','Remaster','Cover')"
         PROD_IN  = "('Producer','Circle','OtherGroup')"
 
@@ -156,7 +157,7 @@ def get_vocaloids_over_time(db: Session = Depends(get_db)):
         WHERE s.publish_date IS NOT NULL
           AND LENGTH(s.publish_date) >= 4
           AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
         GROUP BY month
         ORDER BY month ASC
     """
@@ -188,7 +189,7 @@ def get_vocaloids_engine_over_time(db: Session = Depends(get_db)):
 
     sql = """
         SELECT CASE WHEN LENGTH(s.publish_date) >= 7 THEN SUBSTR(s.publish_date, 1, 7) ELSE SUBSTR(s.publish_date, 1, 4) || '-01' END AS month,
-               a.artist_type AS engine,
+               CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS engine,
                COUNT(DISTINCT s.id) AS count
         FROM songs s
         JOIN song_artists sa ON s.id = sa.song_id
@@ -196,7 +197,7 @@ def get_vocaloids_engine_over_time(db: Session = Depends(get_db)):
         WHERE s.publish_date IS NOT NULL
           AND LENGTH(s.publish_date) >= 4
           AND s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
         GROUP BY month, engine
         ORDER BY month ASC
     """
@@ -256,13 +257,13 @@ def get_vocaloids_distribution(db: Session = Depends(get_db)):
         return cached
 
     sql = """
-        SELECT a.artist_type AS type,
+        SELECT CASE a.artist_type WHEN 'NEUTRINO' THEN 'Neutrino' ELSE a.artist_type END AS type,
                COUNT(DISTINCT s.id) AS count
         FROM songs s
         JOIN song_artists sa ON s.id = sa.song_id
         JOIN artists a ON sa.artist_id = a.id
         WHERE s.song_type IN ('Original', 'Remaster', 'Remix', 'Cover')
-          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'Neutrino', 'VoiSona', 'OtherVoiceSynthesizer')
+          AND a.artist_type IN ('Vocaloid', 'UTAU', 'CeVIO', 'SynthesizerV', 'NEUTRINO', 'VoiSona', 'OtherVoiceSynthesizer')
         GROUP BY type
         ORDER BY count DESC
     """

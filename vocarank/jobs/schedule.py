@@ -36,6 +36,8 @@ JOBS = [
         note='Per-artist total views and song count (artist_stats), for artist search'),
     Job('vocaloid-stats', '20 0 * * *', PY + ['scripts.calculate_vocaloid_stats_cache'], 60 * 60,
         note='Statistics pages cache (statistic_cache)'),
+    Job('network-graph', '40 0 * * *', PY + ['scripts.calculate_network_graph'], 60 * 60,
+        note='Producer and vocalist collaboration graphs (system_cache); it used to be run by hand only'),
     Job('backup', '30 4 * * *',
         ['/home/yozorua/VocaRank/database_backup.sh', '--daily-dump', '/home/yozorua/VocaRank/database/backups'],
         3 * 3600, note='pg_dump, keeps 7 days'),

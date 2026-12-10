@@ -70,6 +70,7 @@ def calculate_all():
     except Exception as e:
         log_message("ERROR", f"Critical error during generation: {e}")
         db.rollback()
+        raise   # exit non-zero, so the worker records the run as failed
     finally:
         db.close()
 

@@ -32,8 +32,11 @@ custom_ranking_cache: TTLCache = TTLCache(maxsize=100, ttl=TTL)
 # ~5 000 distinct artists, each entry is tiny (20 year buckets)
 song_dates_cache: TTLCache = TTLCache(maxsize=5000, ttl=TTL)
 
-# Graph cache: key = constant "graph", value = large dict
-graph_cache: TTLCache = TTLCache(maxsize=1, ttl=TTL)
+# Graph cache: keys "network" and "vocalist_network" (two graphs; maxsize=1 made them evict each other)
+graph_cache: TTLCache = TTLCache(maxsize=2, ttl=TTL)
+
+# Statistics endpoints (api/routers/statistics.py): a few keys; expire so the daily stats job shows up
+stats_cache: TTLCache = TTLCache(maxsize=50, ttl=TTL)
 
 # Thread lock — FastAPI can handle concurrent requests; TTLCache is not thread-safe
 cache_lock = threading.Lock()
