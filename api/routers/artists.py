@@ -25,15 +25,15 @@ def search_artists(
     """
     keyword = f"%{query}%"
     
-    # Sort by total views of their songs (popularity)
+    # Sort by total views of their songs (popularity), precomputed hourly in artist_stats
+    # (vocarank/jobs/artist_stats.py); summing per request took ~2 s for the biggest artists.
     sql = """
         SELECT a.id, a.artist_type, a.name_default, a.name_default_lang, 
                a.name_english, a.name_japanese, a.name_romaji,
                a.picture_mime, a.picture_url_original, a.picture_url_thumb, a.external_links,
-               COALESCE(SUM(s.youtube_views + s.niconico_views), 0) as total_views
+               COALESCE(st.total_views, 0) as total_views
         FROM artists a
-        LEFT JOIN song_artists sa ON a.id = sa.artist_id
-        LEFT JOIN songs s ON sa.song_id = s.id
+        LEFT JOIN artist_stats st ON st.artist_id = a.id
         WHERE (
             a.name_default ILIKE :keyword OR 
             a.name_english ILIKE :keyword OR 
@@ -49,7 +49,6 @@ def search_artists(
         params["artist_type"] = artist_type
         
     sql += """
-        GROUP BY a.id
         ORDER BY total_views DESC
         LIMIT :limit
     """

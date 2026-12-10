@@ -32,6 +32,8 @@ JOBS = [
         note='Popular and recent songs, hourly (not during the daily run)'),
     Job('rankings', '10 * * * *', PY + ['scripts.calculate_rankings_cache'], 30 * 60,
         note='Pre-computed rankings (ranking_cache)'),
+    Job('artist-stats', '15 * * * *', PY + ['vocarank.jobs.artist_stats'], 20 * 60,
+        note='Per-artist total views and song count (artist_stats), for artist search'),
     Job('vocaloid-stats', '20 0 * * *', PY + ['scripts.calculate_vocaloid_stats_cache'], 60 * 60,
         note='Statistics pages cache (statistic_cache)'),
     Job('backup', '30 4 * * *',
