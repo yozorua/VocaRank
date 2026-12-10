@@ -1,0 +1,1324 @@
+{
+  "label": "after-phase2-2026-12-10",
+  "started_at": "2026-12-10T13:23:32.925819+00:00",
+  "host": {
+    "cpus": 32,
+    "platform": "Linux-6.8.0-139-generic-x86_64-with-glibc2.39",
+    "mem_gb": 67.4
+  },
+  "concurrent_jobs": [],
+  "repeats": 20,
+  "storage": {
+    "database_bytes": 92224961559,
+    "tables": {
+      "daily_snapshots": {
+        "total": 38812434432,
+        "heap": 16463814656,
+        "toast": 8192,
+        "indexes": 22344196096,
+        "live_rows": 252177565
+      },
+      "songs": {
+        "total": 18123825152,
+        "heap": 1021181952,
+        "toast": 16831299584,
+        "indexes": 271040512,
+        "live_rows": 995640
+      },
+      "view_snapshots_2026_11": {
+        "total": 3142262784,
+        "heap": 1464836096,
+        "toast": 0,
+        "indexes": 1677008896,
+        "live_rows": 28070951
+      },
+      "view_snapshots_2026_06": {
+        "total": 3085844480,
+        "heap": 1425326080,
+        "toast": 0,
+        "indexes": 1660108800,
+        "live_rows": 27311179
+      },
+      "view_snapshots_2026_05": {
+        "total": 3072401408,
+        "heap": 1446649856,
+        "toast": 0,
+        "indexes": 1625325568,
+        "live_rows": 27719476
+      },
+      "view_snapshots_2026_07": {
+        "total": 3017097216,
+        "heap": 1398546432,
+        "toast": 0,
+        "indexes": 1618149376,
+        "live_rows": 26800406
+      },
+      "view_snapshots_2026_04": {
+        "total": 2994774016,
+        "heap": 1371308032,
+        "toast": 0,
+        "indexes": 1623064576,
+        "live_rows": 26278695
+      },
+      "view_snapshots_2026_03": {
+        "total": 2992611328,
+        "heap": 1389617152,
+        "toast": 0,
+        "indexes": 1602584576,
+        "live_rows": 26627648
+      },
+      "view_snapshots_2026_08": {
+        "total": 2987900928,
+        "heap": 1373749248,
+        "toast": 0,
+        "indexes": 1613750272,
+        "live_rows": 26325932
+      },
+      "view_snapshots_2026_09": {
+        "total": 2832187392,
+        "heap": 1295081472,
+        "toast": 0,
+        "indexes": 1536729088,
+        "live_rows": 24818402
+      },
+      "view_snapshots_2026_10": {
+        "total": 2738356224,
+        "heap": 1261035520,
+        "toast": 0,
+        "indexes": 1476952064,
+        "live_rows": 24166201
+      },
+      "view_snapshots_2026_02": {
+        "total": 1090895872,
+        "heap": 531120128,
+        "toast": 0,
+        "indexes": 559611904,
+        "live_rows": 10177526
+      },
+      "view_samples_2026_05": {
+        "total": 679936000,
+        "heap": 627269632,
+        "toast": 8192,
+        "indexes": 52461568,
+        "live_rows": 1492880
+      },
+      "view_samples_2026_08": {
+        "total": 612786176,
+        "heap": 573472768,
+        "toast": 8192,
+        "indexes": 39116800,
+        "live_rows": 1118984
+      },
+      "view_samples_2026_06": {
+        "total": 604250112,
+        "heap": 565510144,
+        "toast": 8192,
+        "indexes": 38551552,
+        "live_rows": 1108125
+      },
+      "view_samples_2026_03": {
+        "total": 603275264,
+        "heap": 564494336,
+        "toast": 8192,
+        "indexes": 38592512,
+        "live_rows": 1105959
+      },
+      "view_samples_2026_07": {
+        "total": 581664768,
+        "heap": 542359552,
+        "toast": 8192,
+        "indexes": 39124992,
+        "live_rows": 1146789
+      },
+      "view_samples_2026_04": {
+        "total": 577486848,
+        "heap": 539328512,
+        "toast": 8192,
+        "indexes": 37978112,
+        "live_rows": 1091579
+      },
+      "view_samples_2026_11": {
+        "total": 574160896,
+        "heap": 538230784,
+        "toast": 8192,
+        "indexes": 35749888,
+        "live_rows": 1051087
+      },
+      "view_samples_2026_09": {
+        "total": 557596672,
+        "heap": 521338880,
+        "toast": 8192,
+        "indexes": 36085760,
+        "live_rows": 1034379
+      },
+      "view_samples_2026_10": {
+        "total": 556204032,
+        "heap": 521060352,
+        "toast": 8192,
+        "indexes": 34971648,
+        "live_rows": 1020615
+      },
+      "song_pvs": {
+        "total": 523386880,
+        "heap": 333512704,
+        "toast": 8192,
+        "indexes": 189743104,
+        "live_rows": 1398163
+      },
+      "view_snapshots_2026_12": {
+        "total": 446283776,
+        "heap": 203481088,
+        "toast": 0,
+        "indexes": 242720768,
+        "live_rows": 3899538
+      },
+      "view_samples_2026_02": {
+        "total": 339820544,
+        "heap": 276168704,
+        "toast": 8192,
+        "indexes": 63545344,
+        "live_rows": 1172311
+      },
+      "song_artists": {
+        "total": 280363008,
+        "heap": 115318784,
+        "toast": 0,
+        "indexes": 164986880,
+        "live_rows": 2759221
+      },
+      "song_tags": {
+        "total": 157138944,
+        "heap": 79814656,
+        "toast": 0,
+        "indexes": 77275136,
+        "live_rows": 1858928
+      },
+      "artists": {
+        "total": 142098432,
+        "heap": 93069312,
+        "toast": 352256,
+        "indexes": 48627712,
+        "live_rows": 162193
+      },
+      "view_samples_2026_12": {
+        "total": 77144064,
+        "heap": 67739648,
+        "toast": 8192,
+        "indexes": 9347072,
+        "live_rows": 172944
+      },
+      "site_views": {
+        "total": 5193728,
+        "heap": 3670016,
+        "toast": 8192,
+        "indexes": 1515520,
+        "live_rows": 282
+      },
+      "system_cache": {
+        "total": 1105920,
+        "heap": 8192,
+        "toast": 1081344,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "playlist_songs": {
+        "total": 860160,
+        "heap": 524288,
+        "toast": 0,
+        "indexes": 335872,
+        "live_rows": 10
+      },
+      "ranking_cache": {
+        "total": 540672,
+        "heap": 8192,
+        "toast": 499712,
+        "indexes": 32768,
+        "live_rows": 12
+      },
+      "song_votes": {
+        "total": 475136,
+        "heap": 262144,
+        "toast": 8192,
+        "indexes": 204800,
+        "live_rows": 7
+      },
+      "user_favorite_songs": {
+        "total": 303104,
+        "heap": 131072,
+        "toast": 0,
+        "indexes": 172032,
+        "live_rows": 2
+      },
+      "oauth_accounts": {
+        "total": 212992,
+        "heap": 90112,
+        "toast": 8192,
+        "indexes": 90112,
+        "live_rows": 1
+      },
+      "users": {
+        "total": 212992,
+        "heap": 131072,
+        "toast": 8192,
+        "indexes": 73728,
+        "live_rows": 1
+      },
+      "view_adjustments": {
+        "total": 122880,
+        "heap": 40960,
+        "toast": 8192,
+        "indexes": 49152,
+        "live_rows": 279
+      },
+      "playlists": {
+        "total": 106496,
+        "heap": 65536,
+        "toast": 8192,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "sync_state": {
+        "total": 98304,
+        "heap": 40960,
+        "toast": 8192,
+        "indexes": 16384,
+        "live_rows": 2
+      },
+      "user_favorite_artists": {
+        "total": 98304,
+        "heap": 32768,
+        "toast": 0,
+        "indexes": 65536,
+        "live_rows": 0
+      },
+      "song_comments": {
+        "total": 73728,
+        "heap": 16384,
+        "toast": 8192,
+        "indexes": 49152,
+        "live_rows": 0
+      },
+      "statistic_cache": {
+        "total": 73728,
+        "heap": 8192,
+        "toast": 32768,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "reports": {
+        "total": 49152,
+        "heap": 8192,
+        "toast": 8192,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "job_runs": {
+        "total": 49152,
+        "heap": 8192,
+        "toast": 8192,
+        "indexes": 32768,
+        "live_rows": 2
+      },
+      "official_lives": {
+        "total": 49152,
+        "heap": 8192,
+        "toast": 8192,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "playlist_favorites": {
+        "total": 40960,
+        "heap": 8192,
+        "toast": 0,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "report_upvotes": {
+        "total": 40960,
+        "heap": 8192,
+        "toast": 0,
+        "indexes": 32768,
+        "live_rows": 1
+      },
+      "about_contributors": {
+        "total": 40960,
+        "heap": 8192,
+        "toast": 0,
+        "indexes": 32768,
+        "live_rows": 0
+      },
+      "announcements": {
+        "total": 32768,
+        "heap": 8192,
+        "toast": 8192,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "roadmap_items": {
+        "total": 32768,
+        "heap": 8192,
+        "toast": 8192,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "alembic_version": {
+        "total": 24576,
+        "heap": 8192,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 1
+      },
+      "view_samples_2027_03": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_02": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_01": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_01": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_02": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_03": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_04": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_05": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_06": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_samples_default": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_09": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_07": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_10": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_11": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_12": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_06": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_05": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_samples_2027_04": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_snapshots_default": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_samples_2027_08": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 8192,
+        "indexes": 8192,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_07": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_08": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_09": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_10": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_11": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_snapshots_2027_12": {
+        "total": 16384,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 16384,
+        "live_rows": 0
+      },
+      "view_samples": {
+        "total": 0,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 0,
+        "live_rows": 0
+      },
+      "view_snapshots": {
+        "total": 0,
+        "heap": 0,
+        "toast": 0,
+        "indexes": 0,
+        "live_rows": 0
+      }
+    }
+  },
+  "jobs": {
+    "calculate_rankings_cache.py": {
+      "runs": 700,
+      "failed": 125,
+      "median_s": 26,
+      "max_s": 1565
+    },
+    "calculate_vocaloid_stats_cache.py": {
+      "runs": 29,
+      "failed": 5,
+      "median_s": 10,
+      "max_s": 944
+    },
+    "fetch_new.py": {
+      "runs": 679,
+      "failed": 128,
+      "median_s": 1,
+      "max_s": 6
+    },
+    "fetch_views.py --mode all": {
+      "runs": 29,
+      "failed": 5,
+      "median_s": 12270,
+      "max_s": 13033
+    },
+    "fetch_views.py --mode popular": {
+      "runs": 641,
+      "failed": 121,
+      "median_s": 1956,
+      "max_s": 3722
+    },
+    "import_dump.py": {
+      "runs": 2,
+      "failed": 1,
+      "median_s": 814,
+      "max_s": 814
+    },
+    "update_existing.py": {
+      "runs": 85,
+      "failed": 16,
+      "median_s": 1295,
+      "max_s": 1816
+    }
+  },
+  "db": {
+    "gain_daily": {
+      "n": 3,
+      "median_ms": 739.8,
+      "p95_ms": 782.4,
+      "max_ms": 787.2,
+      "queries": 4,
+      "main_query_plan": {
+        "execution_ms": 821.0,
+        "planning_ms": 0.7,
+        "shared_hit_blocks": 1191508,
+        "shared_read_blocks": 0,
+        "temp_written_blocks": 0
+      }
+    },
+    "gain_weekly": {
+      "n": 3,
+      "median_ms": 3700.8,
+      "p95_ms": 3938.2,
+      "max_ms": 3964.6,
+      "queries": 4,
+      "main_query_plan": {
+        "execution_ms": 3918.1,
+        "planning_ms": 0.8,
+        "shared_hit_blocks": 2928568,
+        "shared_read_blocks": 0,
+        "temp_written_blocks": 0
+      }
+    },
+    "gain_monthly": {
+      "n": 3,
+      "median_ms": 808.9,
+      "p95_ms": 821.1,
+      "max_ms": 822.4,
+      "queries": 4,
+      "main_query_plan": {
+        "execution_ms": 881.5,
+        "planning_ms": 0.8,
+        "shared_hit_blocks": 1169176,
+        "shared_read_blocks": 0,
+        "temp_written_blocks": 0
+      }
+    },
+    "total": {
+      "n": 3,
+      "median_ms": 399.7,
+      "p95_ms": 411.1,
+      "max_ms": 412.4,
+      "queries": 3,
+      "main_query_plan": {
+        "execution_ms": 1.7,
+        "planning_ms": 0.4,
+        "shared_hit_blocks": 2338,
+        "shared_read_blocks": 0,
+        "temp_written_blocks": 0
+      }
+    }
+  },
+  "api": {
+    "rankings_daily": {
+      "path": "/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_total",
+      "note": "home page; DB cache",
+      "cold_ms": 66.7,
+      "n": 20,
+      "median_ms": 59.2,
+      "p95_ms": 126.2,
+      "max_ms": 148.9,
+      "bytes": 111717,
+      "status": [
+        "200"
+      ]
+    },
+    "rankings_weekly": {
+      "path": "/rankings/weekly?limit=100&vocaloid_only=true&sort_by=increment_total",
+      "note": "DB cache",
+      "cold_ms": 53.3,
+      "n": 20,
+      "median_ms": 55.4,
+      "p95_ms": 58.9,
+      "max_ms": 60.3,
+      "bytes": 97379,
+      "status": [
+        "200"
+      ]
+    },
+    "rankings_monthly": {
+      "path": "/rankings/monthly?limit=100&vocaloid_only=true&sort_by=increment_total",
+      "note": "DB cache",
+      "cold_ms": 58.7,
+      "n": 20,
+      "median_ms": 58.8,
+      "p95_ms": 61.5,
+      "max_ms": 94.3,
+      "bytes": 112598,
+      "status": [
+        "200"
+      ]
+    },
+    "rankings_total": {
+      "path": "/rankings/total?limit=100&vocaloid_only=true&sort_by=total",
+      "note": "DB cache",
+      "cold_ms": 54.7,
+      "n": 20,
+      "median_ms": 54.9,
+      "p95_ms": 121.8,
+      "max_ms": 125.8,
+      "bytes": 103238,
+      "status": [
+        "200"
+      ]
+    },
+    "trending_custom_cached": {
+      "path": "/rankings/custom?limit=50&song_type=Original,Remaster,Remix&vocaloid_only=true&publish_date_start=2026-11-26&publish_date_end=2026-12-10&sort_by=total",
+      "note": "trending page; 1h in-process cache",
+      "cold_ms": 31.2,
+      "n": 20,
+      "median_ms": 31.2,
+      "p95_ms": 33.4,
+      "max_ms": 33.6,
+      "bytes": 48472,
+      "status": [
+        "200"
+      ]
+    },
+    "trending_custom_uncached": {
+      "path": "/rankings/custom?limit={i}&song_type=Original,Remaster,Remix&vocaloid_only=true&publish_date_start=2026-11-26&publish_date_end=2026-12-10&sort_by=total",
+      "note": "real query cost",
+      "cold_ms": 35.8,
+      "n": 20,
+      "median_ms": 40.6,
+      "p95_ms": 57.6,
+      "max_ms": 130.7,
+      "bytes": 41155,
+      "status": [
+        "200"
+      ]
+    },
+    "custom_artist_uncached": {
+      "path": "/rankings/custom?limit={i}&song_type=Original&vocaloid_only=true&artist_ids=121888&sort_by=total",
+      "note": "real query cost",
+      "cold_ms": 47.5,
+      "n": 20,
+      "median_ms": 65.9,
+      "p95_ms": 74.2,
+      "max_ms": 80.3,
+      "bytes": 31983,
+      "status": [
+        "200"
+      ]
+    },
+    "song_popular": {
+      "path": "/songs/785624",
+      "note": "large history",
+      "cold_ms": 232.7,
+      "n": 20,
+      "median_ms": 218.0,
+      "p95_ms": 235.7,
+      "max_ms": 307.7,
+      "bytes": 340897,
+      "status": [
+        "200"
+      ]
+    },
+    "song_small": {
+      "path": "/songs/360",
+      "note": "",
+      "cold_ms": 47.6,
+      "n": 20,
+      "median_ms": 31.4,
+      "p95_ms": 32.3,
+      "max_ms": 32.4,
+      "bytes": 28671,
+      "status": [
+        "200"
+      ]
+    },
+    "song_comments": {
+      "path": "/songs/785624/comments",
+      "note": "",
+      "cold_ms": 5.0,
+      "n": 20,
+      "median_ms": 4.2,
+      "p95_ms": 4.9,
+      "max_ms": 4.9,
+      "bytes": 2,
+      "status": [
+        "200"
+      ]
+    },
+    "song_search": {
+      "path": "/songs/search?query=miku",
+      "note": "",
+      "cold_ms": 55.1,
+      "n": 20,
+      "median_ms": 55.4,
+      "p95_ms": 59.2,
+      "max_ms": 59.6,
+      "bytes": 18013,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_search": {
+      "path": "/artists/search?query=miku",
+      "note": "",
+      "cold_ms": 2241.0,
+      "n": 20,
+      "median_ms": 2119.4,
+      "p95_ms": 2445.6,
+      "max_ms": 2531.2,
+      "bytes": 18009,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_producer": {
+      "path": "/artists/121888",
+      "note": "",
+      "cold_ms": 23.8,
+      "n": 20,
+      "median_ms": 40.8,
+      "p95_ms": 46.6,
+      "max_ms": 47.0,
+      "bytes": 1582,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_producer_songs": {
+      "path": "/artists/121888/songs?limit=100&sort_by=total_views",
+      "note": "as the artist page calls it",
+      "cold_ms": 105.9,
+      "n": 20,
+      "median_ms": 105.9,
+      "p95_ms": 118.1,
+      "max_ms": 176.5,
+      "bytes": 79987,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_producer_song_dates": {
+      "path": "/artists/121888/song-dates",
+      "note": "1h in-process cache",
+      "cold_ms": 38.2,
+      "n": 20,
+      "median_ms": 2.7,
+      "p95_ms": 2.8,
+      "max_ms": 3.0,
+      "bytes": 490,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_vocalist": {
+      "path": "/artists/1",
+      "note": "~259k songs",
+      "cold_ms": 518.1,
+      "n": 20,
+      "median_ms": 514.7,
+      "p95_ms": 554.9,
+      "max_ms": 652.0,
+      "bytes": 2376,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_vocalist_songs": {
+      "path": "/artists/1/songs?limit=100&sort_by=total_views",
+      "note": "~259k songs; as the artist page calls it",
+      "cold_ms": 649.7,
+      "n": 20,
+      "median_ms": 633.3,
+      "p95_ms": 1741.8,
+      "max_ms": 1949.8,
+      "bytes": 103725,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_vocalist_page3": {
+      "path": "/artists/1/songs?limit=300&sort_by=total_views",
+      "note": "after 2x load more",
+      "cold_ms": 787.1,
+      "n": 20,
+      "median_ms": 783.0,
+      "p95_ms": 865.1,
+      "max_ms": 882.9,
+      "bytes": 314115,
+      "status": [
+        "200"
+      ]
+    },
+    "site_stats": {
+      "path": "/statistics/site-stats",
+      "note": "",
+      "cold_ms": 2.8,
+      "n": 20,
+      "median_ms": 2.2,
+      "p95_ms": 2.5,
+      "max_ms": 2.6,
+      "bytes": 52,
+      "status": [
+        "200"
+      ]
+    },
+    "vocaloid_over_time": {
+      "path": "/statistics/vocaloids/over-time",
+      "note": "",
+      "cold_ms": 5.7,
+      "n": 20,
+      "median_ms": 5.7,
+      "p95_ms": 9.4,
+      "max_ms": 9.8,
+      "bytes": 8967,
+      "status": [
+        "200"
+      ]
+    },
+    "vocaloid_distribution": {
+      "path": "/statistics/vocaloids/distribution",
+      "note": "",
+      "cold_ms": 2.3,
+      "n": 20,
+      "median_ms": 2.3,
+      "p95_ms": 2.4,
+      "max_ms": 2.5,
+      "bytes": 216,
+      "status": [
+        "200"
+      ]
+    },
+    "playlists_list": {
+      "path": "/playlists",
+      "note": "",
+      "cold_ms": 50.4,
+      "n": 20,
+      "median_ms": 47.6,
+      "p95_ms": 50.8,
+      "max_ms": 69.7,
+      "bytes": 35184,
+      "status": [
+        "200"
+      ]
+    },
+    "playlist_big": {
+      "path": "/playlists/132",
+      "note": "",
+      "cold_ms": 468.3,
+      "n": 20,
+      "median_ms": 454.5,
+      "p95_ms": 512.2,
+      "max_ms": 894.3,
+      "bytes": 348883,
+      "status": [
+        "200"
+      ]
+    },
+    "official_live": {
+      "path": "/official-lives/mikupa",
+      "note": "",
+      "cold_ms": 7.5,
+      "n": 20,
+      "median_ms": 5.5,
+      "p95_ms": 6.0,
+      "max_ms": 6.4,
+      "bytes": 237,
+      "status": [
+        "200"
+      ]
+    }
+  },
+  "web": {
+    "home": {
+      "path": "/en",
+      "cold": {
+        "ttfb_ms": 40.0,
+        "total_ms": 48.3
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 31.4,
+        "p95_ms": 52.5,
+        "max_ms": 52.6
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 40.9,
+        "p95_ms": 61.0,
+        "max_ms": 61.3
+      },
+      "bytes": 171703,
+      "status": [
+        "200"
+      ]
+    },
+    "ranking": {
+      "path": "/en/ranking",
+      "cold": {
+        "ttfb_ms": 16.0,
+        "total_ms": 19.4
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 13.5,
+        "p95_ms": 14.2,
+        "max_ms": 14.3
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 17.0,
+        "p95_ms": 17.6,
+        "max_ms": 17.8
+      },
+      "bytes": 48871,
+      "status": [
+        "200"
+      ]
+    },
+    "trending": {
+      "path": "/en/trending",
+      "cold": {
+        "ttfb_ms": 14.6,
+        "total_ms": 18.0
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 13.4,
+        "p95_ms": 14.7,
+        "max_ms": 15.1
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 17.1,
+        "p95_ms": 21.1,
+        "max_ms": 23.4
+      },
+      "bytes": 45841,
+      "status": [
+        "200"
+      ]
+    },
+    "song_popular": {
+      "path": "/en/song/785624",
+      "cold": {
+        "ttfb_ms": 354.0,
+        "total_ms": 392.1
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 353.1,
+        "p95_ms": 605.3,
+        "max_ms": 798.0
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 392.6,
+        "p95_ms": 649.3,
+        "max_ms": 837.8
+      },
+      "bytes": 1144596,
+      "status": [
+        "200"
+      ]
+    },
+    "song_small": {
+      "path": "/en/song/360",
+      "cold": {
+        "ttfb_ms": 56.3,
+        "total_ms": 62.4
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 52.8,
+        "p95_ms": 59.5,
+        "max_ms": 64.0
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 58.9,
+        "p95_ms": 65.7,
+        "max_ms": 70.3
+      },
+      "bytes": 136095,
+      "status": [
+        "200"
+      ]
+    },
+    "artist_producer": {
+      "path": "/en/artist/121888",
+      "cold": {
+        "ttfb_ms": 169.2,
+        "total_ms": 178.2
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 159.1,
+        "p95_ms": 185.5,
+        "max_ms": 197.5
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 169.8,
+        "p95_ms": 195.5,
+        "max_ms": 207.9
+      },
+      "bytes": 555068,
+      "status": [
+        "200"
+      ]
+    },
+    "search": {
+      "path": "/en/search?q=miku",
+      "cold": {
+        "ttfb_ms": 2188.2,
+        "total_ms": 2192.9
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 2127.2,
+        "p95_ms": 2193.3,
+        "max_ms": 2206.6
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 2132.7,
+        "p95_ms": 2199.0,
+        "max_ms": 2212.3
+      },
+      "bytes": 187028,
+      "status": [
+        "200"
+      ]
+    },
+    "statistic_vocaloid": {
+      "path": "/en/statistic/vocaloid",
+      "cold": {
+        "ttfb_ms": 16.2,
+        "total_ms": 20.4
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 13.2,
+        "p95_ms": 13.7,
+        "max_ms": 14.0
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 17.1,
+        "p95_ms": 17.8,
+        "max_ms": 17.9
+      },
+      "bytes": 47229,
+      "status": [
+        "200"
+      ]
+    },
+    "playlists": {
+      "path": "/en/playlist",
+      "cold": {
+        "ttfb_ms": 15.1,
+        "total_ms": 48.1
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 15.6,
+        "p95_ms": 22.6,
+        "max_ms": 25.0
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 48.1,
+        "p95_ms": 59.1,
+        "max_ms": 65.6
+      },
+      "bytes": 95595,
+      "status": [
+        "200"
+      ]
+    },
+    "playlist_big": {
+      "path": "/en/playlist/132",
+      "cold": {
+        "ttfb_ms": 19.0,
+        "total_ms": 573.3
+      },
+      "ttfb": {
+        "n": 10,
+        "median_ms": 17.6,
+        "p95_ms": 19.5,
+        "max_ms": 19.9
+      },
+      "total": {
+        "n": 10,
+        "median_ms": 562.2,
+        "p95_ms": 597.3,
+        "max_ms": 600.1
+      },
+      "bytes": 1246529,
+      "status": [
+        "200"
+      ]
+    }
+  },
+  "load": {
+    "api_rankings_daily": {
+      "1": {
+        "n": 60,
+        "median_ms": 58.9,
+        "p95_ms": 70.9,
+        "max_ms": 199.5,
+        "req_per_s": 15.7,
+        "errors": 0
+      },
+      "5": {
+        "n": 60,
+        "median_ms": 319.1,
+        "p95_ms": 457.3,
+        "max_ms": 563.5,
+        "req_per_s": 15.6,
+        "errors": 0
+      },
+      "10": {
+        "n": 60,
+        "median_ms": 599.8,
+        "p95_ms": 838.1,
+        "max_ms": 974.5,
+        "req_per_s": 15.6,
+        "errors": 0
+      }
+    },
+    "api_song_popular": {
+      "1": {
+        "n": 60,
+        "median_ms": 227.0,
+        "p95_ms": 302.6,
+        "max_ms": 569.1,
+        "req_per_s": 4.1,
+        "errors": 0
+      },
+      "5": {
+        "n": 60,
+        "median_ms": 1130.8,
+        "p95_ms": 1532.7,
+        "max_ms": 1693.3,
+        "req_per_s": 4.4,
+        "errors": 0
+      },
+      "10": {
+        "n": 60,
+        "median_ms": 2173.2,
+        "p95_ms": 2886.7,
+        "max_ms": 3134.3,
+        "req_per_s": 4.4,
+        "errors": 0
+      }
+    },
+    "web_home": {
+      "1": {
+        "n": 60,
+        "median_ms": 39.8,
+        "p95_ms": 55.1,
+        "max_ms": 79.1,
+        "req_per_s": 23.5,
+        "errors": 0
+      },
+      "5": {
+        "n": 60,
+        "median_ms": 170.9,
+        "p95_ms": 196.2,
+        "max_ms": 227.9,
+        "req_per_s": 28.8,
+        "errors": 0
+      },
+      "10": {
+        "n": 60,
+        "median_ms": 343.3,
+        "p95_ms": 440.0,
+        "max_ms": 486.8,
+        "req_per_s": 27.5,
+        "errors": 0
+      }
+    },
+    "web_song_popular": {
+      "1": {
+        "n": 60,
+        "median_ms": 404.1,
+        "p95_ms": 1150.1,
+        "max_ms": 1332.6,
+        "req_per_s": 1.9,
+        "errors": 0
+      },
+      "5": {
+        "n": 60,
+        "median_ms": 1646.1,
+        "p95_ms": 2287.1,
+        "max_ms": 2620.6,
+        "req_per_s": 2.9,
+        "errors": 0
+      },
+      "10": {
+        "n": 60,
+        "median_ms": 2568.1,
+        "p95_ms": 3575.8,
+        "max_ms": 4793.6,
+        "req_per_s": 3.7,
+        "errors": 0
+      }
+    }
+  },
+  "finished_at": "2026-12-10T13:28:44.424104+00:00"
+}

@@ -94,3 +94,30 @@ main video. With per-PV history gone, that's about 0.5 KB per song instead of up
 The two baseline runs differed by up to 3× on small cached endpoints, so only changes well beyond
 that (all rows marked faster above) should be read as real. The ranking computation times were
 consistent across both baseline runs (2.21–2.23 s for all-time), so those improvements are solid.
+
+## After Phase 2 (2026-12-10 23:18, `docs/perf/after-phase2-2026-12-10b.json`)
+
+Clean run: no job running during the benchmark. Compared with the baseline (median ms):
+
+| Endpoint | Baseline | After Phase 2 | |
+|---|---|---|---|
+| Artist search ("miku") | 1,127 | 14 | 83x |
+| Artist page (Hatsune Miku) | 248 | 6 | 43x |
+| Playlist list | 1,042 | 46 | 23x |
+| Song search | 838 | 47 | 18x |
+| Big playlist (374 songs) | 5,685 | 429 | 13x |
+| Hatsune Miku songs, page 3 | 5,423 | 811 | 6.7x |
+| Weekly / monthly / all-time ranking (cached) | 162–182 | 52–56 | ~3x |
+| Song page, popular song | 387 | 219 | 1.8x |
+| Web: search page | 1,115 | 190 | 5.9x |
+| Web: big playlist page | 5,833 | 551 | 10.6x |
+
+Not comparable: the baseline's daily ranking returned only 14 songs (missing 2026-12-08 snapshot,
+10 KB), now 100 songs (112 KB). That is why `rankings_daily` and its load test (113 → 16.5 req/s)
+look slower: each cached request now validates 100 songs through the response model (~55 ms, the
+same cost as weekly/monthly). Serving the cached JSON without re-validating it would remove most of
+that. The home page (43 ms vs 35 ms) shows the same effect. The weekly gain query (3.5 s) is slow
+because its past day (2026-12-03) has no snapshot; it recovers on 2026-12-16.
+
+Storage: the database is 92 GB (62.8 GB in the baseline) while the old and new structures coexist;
+dropping the old columns and `daily_snapshots` in the contract step brings it to about 40 GB.
