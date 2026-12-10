@@ -16,3 +16,4 @@ CLAUDE.md
 database/vocadb_dump/
 # Archived data exports (large)
 database/archive/
+logs/

@@ -114,7 +114,6 @@ cp .env.example .env
 
 # Python dependencies
 pip3 install -r requirements.txt
-pip3 install Pillow
 
 # Frontend dependencies
 cd website && npm install && ln -sf ../.env .env.local && cd ..

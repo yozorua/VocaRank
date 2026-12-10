@@ -50,7 +50,6 @@ EOF
 
 ```bash
 pip3 install -r requirements.txt
-pip3 install Pillow    # used by api/routers/auth.py; not in requirements.txt
 ```
 
 ## 5. Frontend Build
@@ -65,47 +64,14 @@ cd ..
 
 ## 6. Systemd Services
 
-**`/etc/systemd/system/vocarank-api.service`**
-
-```ini
-[Unit]
-Description=VocaRank FastAPI Backend
-After=network.target postgresql.service
-
-[Service]
-Type=simple
-User=<your-user>
-WorkingDirectory=/opt/vocarank
-ExecStart=/usr/bin/python3 -m uvicorn api.main:app --host 127.0.0.1 --port 8000
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-**`/etc/systemd/system/vocarank-web.service`**
-
-```ini
-[Unit]
-Description=VocaRank Next.js Frontend
-After=network.target vocarank-api.service
-
-[Service]
-Type=simple
-User=<your-user>
-WorkingDirectory=/opt/vocarank/website
-ExecStart=/usr/bin/node node_modules/.bin/next start --port 3000
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
+The unit files are in `deploy/`: `vocarank-api.service` (uvicorn), `vocarank-web.service` (`next start`)
+and `vocarank-worker.service` (the scheduled jobs). Adjust `User`, paths and the Node.js path in them,
+then follow `deploy/README.md`:
 
 ```bash
+sudo cp deploy/vocarank-api.service deploy/vocarank-web.service deploy/vocarank-worker.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now vocarank-api vocarank-web
+sudo systemctl enable --now vocarank-api vocarank-web vocarank-worker
 ```
 
 ## 7. NGINX + SSL

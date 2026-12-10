@@ -2,15 +2,21 @@
 
 ## Schema
 
+The schema is managed by Alembic (`migrations/`); see `docs/rearchitecture-plan.md` section 8 for the
+design and its history.
+
 | Table | Description |
 |---|---|
-| `songs` | VocaDB metadata + `niconico_views`, `youtube_views`, `pv_data`, `tag_ids` |
+| `songs` | VocaDB song metadata, current `youtube_views`/`niconico_views`, primary PV ids, flags (`excluded_from_ranking`, `excluded_manually`, `has_synth_vocalist`, `removed_from_vocadb_at`) |
+| `song_pvs` | One row per PV of a song (YouTube, NicoNico, ...), with its view count and offline mark |
 | `artists` | VocaDB artist profiles; `artist_type` distinguishes vocalists from producers |
-| `song_artists` | Many-to-many join |
-| `daily_snapshots` | Per-song per-day view counts — primary source for all gain rankings |
-| `ranking_cache` | Pre-computed ranking JSON, keyed by parameter combos |
-| `statistic_cache` | Pre-computed statistics JSON (vocaloid charts, ecosystem data) |
-| `song_votes` | IP-based mood votes (`happy`, `sad`, `love`, `chaos`, `chill`, `emotional`) |
+| `artist_stats` | Per-artist total views, song count and active range (refreshed hourly) |
+| `song_artists` / `song_tags` | Song credits and VocaDB tag ids |
+| `view_snapshots` | Per-song per-day view counts, partitioned by month: the source of gain rankings |
+| `view_samples` | Intraday view history for the song charts (one row per song, service and day) |
+| `view_adjustments` | Primary-PV switches, subtracted by gain rankings instead of rewriting history |
+| `ranking_cache` / `statistic_cache` / `system_cache` | Pre-computed rankings, statistics and network graphs |
+| `song_votes` | IP-based mood votes (`joyful`, `depressed`, `love`, `chaos`, `chill`, `emotional`) |
 | `song_comments` | User comments on songs |
 | `user_favorite_songs` / `user_favorite_artists` | Per-user bookmarks |
 | `playlists` / `playlist_songs` / `playlist_favorites` | User-created playlists |
@@ -19,31 +25,30 @@
 | `announcements` / `roadmap_items` | Site-managed content |
 | `reports` / `report_upvotes` | Community bug/feature reports |
 | `about_contributors` | Contributors listed on the About page |
-| `site_views` | Page-level visit tracking |
+| `site_views` | Page visits |
+| `job_runs` / `sync_state` | Worker job history and sync checkpoints |
+
+Legacy, until the re-architecture's contract step: `daily_snapshots` (replaced by `view_snapshots`) and
+the JSON columns `songs.pv_data`, `youtube_history`, `niconico_history`, `artist_ids`, `tag_ids`. The jobs
+still write them; the API no longer reads them.
 
 ## Size and Growth
 
-The `daily_snapshots` table appends one row per tracked song per day and is the primary growth driver. Based on production backups (June 2026):
-
-| Metric | Value |
-|---|---|
-| Compressed dump size | ~3.5 GB |
-| Estimated uncompressed DB size | ~10–15 GB |
-| Compressed backup growth | ~30 MB / day |
-| Estimated actual data growth | ~100–150 MB / day |
-| Projected annual growth (uncompressed) | ~40–55 GB |
-
-Plan for at least **60 GB** of storage for the database volume if running for a full year without pruning snapshot history.
+As of 2026-12-10 the database is about 92 GB while the old and new structures coexist (`daily_snapshots`
+36 GB, `view_snapshots` 26 GB, `songs` 18 GB, `view_samples` 5 GB). After the contract step it should be
+about 40 GB. `view_snapshots` grows by about 1 million rows (~95 MB) a day and `view_samples` by about
+20 MB a day; both are partitioned by month, so old months can be archived or dropped cheaply.
 
 ## Backups
 
-`database_backup.sh` creates a `pg_dump` archive and handles 14-day rotation automatically:
+`database_backup.sh` creates a `pg_dump` archive and deletes archives older than 7 days:
 
 ```bash
 ./database_backup.sh --daily-dump /path/to/backups
 ```
 
-Files are named `vocarank_backup_YYYYMMDD.dump`. See `crontab.example` for the scheduled backup job.
+Files are named `vocarank_backup_YYYYMMDD.dump`. The worker's `backup` job runs it daily at 04:30
+(`vocarank/jobs/schedule.py`).
 
 ## PostgreSQL Tuning
 

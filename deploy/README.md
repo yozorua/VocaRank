@@ -16,9 +16,9 @@ Each run is recorded in the `job_runs` table and logged to the journal.
 ## Install
 
 ```bash
-sudo cp deploy/vocarank-api.service deploy/vocarank-web.service /etc/systemd/system/
+sudo cp deploy/vocarank-api.service deploy/vocarank-web.service deploy/vocarank-worker.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now vocarank-api vocarank-web
+sudo systemctl enable --now vocarank-api vocarank-web vocarank-worker
 ```
 
 ## Operate
