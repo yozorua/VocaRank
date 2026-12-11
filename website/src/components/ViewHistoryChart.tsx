@@ -99,8 +99,8 @@ export default function ViewHistoryChart({ youtubeHistory, niconicoHistory, publ
     } | null>(null);
 
     const { ytHistory, nicoHistory, nicoHistoryAvg, ytDailyBars, nicoDailyBars } = useMemo(() => {
-        const yt = normalizeHistory(youtubeHistory);
-        const nicoRaw = normalizeHistory(niconicoHistory);
+        const yt = normalizeHistory(youtubeHistory, publishDate);
+        const nicoRaw = normalizeHistory(niconicoHistory, publishDate);
         // Average Niconico per day: API updates once/day so multiple fetches same day = noise
         const nicoAvg = nicoRaw ? averageDailyViews(nicoRaw) : null;
         return {
@@ -112,7 +112,7 @@ export default function ViewHistoryChart({ youtubeHistory, niconicoHistory, publ
             ytDailyBars: normalizeDailyIncrements(yt ?? []),
             nicoDailyBars: normalizeDailyIncrements(nicoAvg ?? nicoRaw ?? []),
         };
-    }, [youtubeHistory, niconicoHistory]);
+    }, [youtubeHistory, niconicoHistory, publishDate]);
 
     // Adaptive font size: always renders at TARGET_PX actual CSS pixels
     const containerRef = useRef<HTMLDivElement>(null);

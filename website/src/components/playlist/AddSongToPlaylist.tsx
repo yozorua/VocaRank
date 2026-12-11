@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
@@ -18,7 +18,9 @@ type Props = {
     existingSongIds?: number[];
 };
 
-export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, alreadyAddedLabel, existingSongIds = [] }: Props) {
+const NO_SONGS: number[] = [];
+
+export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, alreadyAddedLabel, existingSongIds = NO_SONGS }: Props) {
     const { data: session } = useSession();
     const router = useRouter();
     const locale = useLocale();
@@ -26,18 +28,19 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
     const [results, setResults] = useState<SongSearchResult[]>([]);
     const [loading, setLoading] = useState(false);
     const [adding, setAdding] = useState<number | null>(null);
-    const [addedIds, setAddedIds] = useState<Set<number>>(new Set(existingSongIds));
+    // Songs added here whose router.refresh() has not brought them into existingSongIds yet.
+    // They are dropped once the server list has them, so a later removal shows again.
+    const [pendingIds, setPendingIds] = useState<number[]>([]);
     const [debounce, setDebounce] = useState<ReturnType<typeof setTimeout> | null>(null);
 
-    // Sync addedIds when existingSongIds changes (e.g. after a song is deleted via PlaylistSongList)
     useEffect(() => {
-        setAddedIds(prev => {
-            const next = new Set(existingSongIds);
-            // Preserve any optimistically-added IDs that aren't in the server list yet
-            // (i.e. IDs the user just added but the refresh hasn't landed yet)
-            return next;
+        setPendingIds(prev => {
+            const next = prev.filter(id => !existingSongIds.includes(id));
+            return next.length === prev.length ? prev : next;
         });
     }, [existingSongIds]);
+
+    const addedIds = useMemo(() => new Set([...existingSongIds, ...pendingIds]), [existingSongIds, pendingIds]);
 
     if (!session) return null;
 
@@ -63,12 +66,12 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${(session as any)?.apiToken}`,
+                    Authorization: `Bearer ${session.apiToken}`,
                 },
                 body: JSON.stringify({ song_id: songId }),
             });
             if (res.ok) {
-                setAddedIds(prev => new Set([...prev, songId]));
+                setPendingIds(prev => [...prev, songId]);
                 router.refresh();
             }
         } finally {
