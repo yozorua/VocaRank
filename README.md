@@ -88,7 +88,7 @@ VocaRank/
 │   ├── src/i18n/         # next-intl routing + request helpers
 │   └── messages/         # Translation files (en, zh-TW, ja, ar, es)
 ├── docs/                 # Detailed guides
-│   ├── deployment.md     # Production setup (Ubuntu, systemd, NGINX, cron)
+│   ├── deployment.md     # Production setup (Ubuntu, systemd, NGINX, worker)
 │   ├── database.md       # Schema, size estimates, tuning, backups
 │   └── admin.md          # Admin/editor roles, Official Lives
 ├── migrations/           # Alembic database migrations

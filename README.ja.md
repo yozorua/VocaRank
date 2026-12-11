@@ -50,7 +50,7 @@
 | データベース | PostgreSQL 16 |
 | 認証 | Google OAuth (NextAuth) + FastAPI JWT（7日間トークン） |
 | チャート | Recharts、D3-force、react-player |
-| データパイプライン | Python + psycopg2、VocaDB API、YouTube Data API v3 |
+| データパイプライン | Python + psycopg2、VocaDB データダンプ + 負荷に配慮した API クライアント、YouTube Data API v3。定期ジョブは worker サービスで実行 |
 
 ---
 
@@ -64,11 +64,18 @@ VocaRank/
 │   ├── routers/          # songs, artists, rankings, auth, favorites,
 │   │                     #   votes, statistics, playlists, official_lives, about
 │   ├── cache.py          # インメモリ TTLCache（有効期限 1 時間）
-│   └── utils.py          # SYNTH_TYPES、共通ヘルパー
+│   └── images.py         # 画像アップロードの検証・保存
+├── vocarank/             # 共通 Python パッケージ（API とジョブで共用）
+│   ├── config.py         # 全設定（環境変数 / .env から読み込み）
+│   ├── worker.py         # 定期ジョブサービス（cron の代わり）。スケジュールは jobs/schedule.py
+│   ├── db.py, log.py     # ジョブ用 DB 接続、キャッシュテーブル書き込み、ログ出力
+│   ├── synth.py          # 音声合成エンジンのアーティスト種別
+│   ├── rankings.py       # ランキングクエリ（API とキャッシュジョブで共用）
+│   ├── song_rows.py      # 楽曲リストの行データ（アーティスト、サムネイル）
+│   ├── vocaloid_stats.py # 統計クエリ（API と統計ジョブで共用）
+│   └── sources/vocadb/   # 負荷に配慮した VocaDB API クライアント、差分同期、レコードインポーター
 ├── scripts/              # データパイプライン（リポジトリルートから Python モジュールとして実行）
-│   ├── core.py           # 共通 DB 接続・VocaDB API ヘルパー
-│   ├── fetch_new.py      # VocaDB から新規楽曲・アーティストを取得
-│   ├── update_existing.py# メタデータのローリング更新
+│   ├── import_dump.py    # VocaDB データダンプのインポート（メタデータ一括取り込み）
 │   ├── fetch_views.py    # YouTube + ニコニコ再生数取得・日次スナップショット作成
 │   ├── calculate_rankings_cache.py        # ranking_cache テーブルの事前計算
 │   ├── calculate_vocaloid_stats_cache.py  # statistic_cache テーブルの事前計算
@@ -77,16 +84,17 @@ VocaRank/
 │   ├── src/app/[locale]/ # ページ: ranking, search, song, artist, player,
 │   │                     #         favorites, playlist, profile, statistic,
 │   │                     #         trending, about, login
-│   ├── src/lib/api.ts    # FastAPI 呼び出しラッパー
+│   ├── src/lib/api.ts    # FastAPI 呼び出しはすべてここを経由
 │   ├── src/i18n/         # next-intl ルーティング・リクエストヘルパー
 │   └── messages/         # 翻訳ファイル (en, zh-TW, ja, ar, es)
 ├── docs/                 # 詳細ガイド
-│   ├── deployment.md     # 本番環境構築 (Ubuntu, systemd, NGINX, cron)
+│   ├── deployment.md     # 本番環境構築 (Ubuntu, systemd, NGINX, worker)
 │   ├── database.md       # スキーマ、サイズ見積もり、チューニング、バックアップ
 │   └── admin.md          # 管理者・エディター権限、オフィシャルライブ
-├── run_vocarank.sh       # データパイプラインコマンドのラッパースクリプト
+├── migrations/           # Alembic データベースマイグレーション
+├── deploy/               # systemd ユニット (api, web, worker)
+├── run_vocarank.sh       # 手動コマンド（ジョブの即時実行、1 曲の再生数取得、ダンプインポート）
 ├── database_backup.sh    # PostgreSQL ダンプ・ローテーションスクリプト
-├── crontab.example       # 本番環境向けクロンタブの参考例
 └── .env.example          # 環境変数テンプレート
 ```
 
@@ -109,7 +117,6 @@ cp .env.example .env
 
 # Python 依存パッケージ
 pip3 install -r requirements.txt
-pip3 install Pillow
 
 # フロントエンド依存パッケージ
 cd website && npm install && ln -sf ../.env .env.local && cd ..
@@ -148,26 +155,26 @@ Google OAuth の設定: 認証済み JavaScript オリジンにドメインを�
 
 ## データパイプライン
 
-全コマンドのログは `logs/cron.log` に出力されます。リポジトリルートから実行してください。
+定期ジョブは **worker**（systemd サービス `vocarank-worker`、`python3 -m vocarank.worker`）で実行され、
+スケジュールは `vocarank/jobs/schedule.py` にあります。各実行はロックを取得し（重複実行なし）、タイムアウトが設定され、
+`job_runs` テーブルに記録されます。出力は `journalctl -u vocarank-worker` で確認できます。
 
 ```bash
-./run_vocarank.sh fetch-new                             # VocaDB から新規楽曲・アーティストを取得
-./run_vocarank.sh update-existing --songs 20000         # 旧楽曲メタデータのローリング更新
-./run_vocarank.sh update-existing --newest-songs 20000  # 最近追加された楽曲の更新
-./run_vocarank.sh update-existing --artists 10000       # アーティストプロフィールのローリング更新
-./run_vocarank.sh update-existing --song <id>           # 特定楽曲の強制更新
-./run_vocarank.sh views all                             # 全楽曲の再生数取得・日次スナップショット作成
-./run_vocarank.sh views popular                         # 人気楽曲のみ再生数取得
-./run_vocarank.sh views-song <id>                       # 特定楽曲の再生数取得
-./run_vocarank.sh rankings                              # ranking_cache テーブルの事前計算
-./run_vocarank.sh vocaloid-stats                        # statistic_cache テーブルの事前計算
+python3 -m vocarank.worker --list            # スケジュールと各ジョブの最終実行
+./run_vocarank.sh views all                  # ジョブを即時実行（worker と同じロック）: views all|popular、
+./run_vocarank.sh rankings                   #   rankings、vocaloid-stats、artist-stats
+./run_vocarank.sh views-song <id>            # 特定楽曲の再生数取得
+./run_vocarank.sh import-dump --download --only-if-new   # VocaDB データダンプのインポート
 ```
+
+楽曲・アーティストのメタデータは VocaDB のデータダンプから取り込み、ダンプ間の変更は
+`vocarank/sources/vocadb` 経由でのみ VocaDB API から取得します（毎秒最大 1 リクエスト、403/429 で停止）。
 
 ---
 
 ## 関連ドキュメント
 
-- [デプロイガイド](docs/deployment.md) — Ubuntu 環境構築、systemd、NGINX、SSL、cron ジョブ
+- [デプロイガイド](docs/deployment.md) — Ubuntu 環境構築、systemd サービス (api, web, worker)、NGINX、SSL
 - [データベース](docs/database.md) — スキーマ、サイズ・成長見積もり、PostgreSQL チューニング、バックアップ
 - [管理者・エディターガイド](docs/admin.md) — 権限付与、オフィシャルライブ、アナウンス管理
 - [VocaDB](https://vocadb.net) — 楽曲・アーティストのメタデータはコミュニティ運営のボーカロイド音楽データベース VocaDB から提供されています
