@@ -1,6 +1,10 @@
 import { MetadataRoute } from 'next';
 import { apiFetch } from '@/lib/api';
 
+// Built on each request from live API data. Without this, `next build` tries to prerender the
+// sitemap, every no-store fetch aborts that attempt, and the catch blocks below log it as an error.
+export const dynamic = 'force-dynamic';
+
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vocarank.live';
 const LOCALES = ['en', 'zh-TW', 'ja', 'ar', 'es'];
 
