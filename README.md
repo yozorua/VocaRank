@@ -183,6 +183,6 @@ through `vocarank/sources/vocadb` only (at most one request per second, stops on
 
 ## Contact
 
-For contributions, research inquiries, or data collaboration, reach out at:
+For development, research inquiries, or data collaboration, reach out at:
 
 **vocaloid.rankings@gmail.com**
