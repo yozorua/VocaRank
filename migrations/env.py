@@ -1,7 +1,7 @@
 """
 Alembic environment for VocaRank.
 
-Safety rules (see docs/rearchitecture-plan.md):
+Safety rules:
   * Every migration runs with lock_timeout = 5s. A migration that waits for a lock on a busy
     table would queue every website query behind it (this took the site down on 2026-12-10).
     If a migration fails with a lock timeout, just run it again a little later.

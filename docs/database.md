@@ -2,8 +2,8 @@
 
 ## Schema
 
-The schema is managed by Alembic (`migrations/`); see `docs/rearchitecture-plan.md` section 8 for the
-design and its history.
+The schema is managed by Alembic (`migrations/`); each migration in `migrations/versions/` describes
+what it changes and why.
 
 | Table | Description |
 |---|---|

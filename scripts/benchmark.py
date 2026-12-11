@@ -1,6 +1,6 @@
 """
 VocaRank performance benchmark: a repeatable baseline to compare before and after each
-re-architecture phase (see docs/rearchitecture-plan.md).
+re-architecture phase (results in docs/perf/, summary in docs/perf-baseline-2026-12.md).
 
 Measures:
   api      response time per endpoint (cold first request + N warm requests), response size
