@@ -61,19 +61,22 @@ case $1 in
         FILE_PATH="$BACKUP_DIR/vocarank_backup_$DATE_STR.dump"
         
         echo "[$DATE_STR | START] database_backup.sh --daily-dump"
+
+        # Clean up dumps older than 7 days BEFORE dumping, so space is freed
+        # even if a previous dump failed (e.g. disk full)
+        log_message "INFO" "Cleaning up dumps older than 7 days in $BACKUP_DIR..."
+        find "$BACKUP_DIR" -maxdepth 1 -name "vocarank_backup_*.dump" -type f -mtime +7 -exec rm -f {} \;
+        log_message "SUCCESS" "Cleanup complete."
+
         log_message "INFO" "Creating daily dump at $FILE_PATH..."
         pg_dump "$DATABASE_URL" -F c -f "$FILE_PATH"
-        
+
         if [ $? -eq 0 ]; then
             log_message "SUCCESS" "Daily dump completed successfully."
-            
-            # Clean up dumps older than 14 days in that directory
-            log_message "INFO" "Cleaning up dumps older than 14 days in $BACKUP_DIR..."
-            find "$BACKUP_DIR" -maxdepth 1 -name "vocarank_backup_*.dump" -type f -mtime +14 -exec rm -f {} \;
-            log_message "SUCCESS" "Cleanup complete."
             echo "[$DATE_STR | END] database_backup.sh --daily-dump (Exit Code: 0)"
         else
-            log_message "ERROR" "pg_dump failed!"
+            log_message "ERROR" "pg_dump failed! Removing incomplete dump file."
+            rm -f "$FILE_PATH"
             echo "[$DATE_STR | END] database_backup.sh --daily-dump (Exit Code: 1)"
             exit 1
         fi
