@@ -28,7 +28,11 @@ export default function AuthButton({ mobile }: { mobile?: boolean }) {
         return <div className="animate-pulse w-8 h-8 rounded-full bg-[var(--hairline-strong)]"></div>;
     }
 
-    if (session && session.user) {
+    // Treat an expired/evicted API token as logged-out: the NextAuth session can
+    // outlive the FastAPI JWT (see the jwt callback), leaving session.user set but
+    // session.apiToken undefined. Without this gate the navbar would show the avatar
+    // while every authenticated action silently 401s.
+    if (session && session.user && session.apiToken) {
         if (mobile) {
             return (
                 <div className="flex flex-col items-center gap-6 w-full">
