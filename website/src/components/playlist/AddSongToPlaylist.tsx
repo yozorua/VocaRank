@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import { getSongTitle } from '@/lib/format';
 import SongTypeBadge from '@/components/SongTypeBadge';
@@ -51,7 +51,7 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
         setDebounce(setTimeout(async () => {
             setLoading(true);
             try {
-                const res = await fetch(`${API_BASE_URL}/songs/search?query=${encodeURIComponent(q.trim())}&limit=20&vocaloid_only=false`);
+                const res = await apiFetch(`/songs/search?query=${encodeURIComponent(q.trim())}&limit=20&vocaloid_only=false`);
                 if (res.ok) setResults(await res.json());
             } finally {
                 setLoading(false);
@@ -62,13 +62,10 @@ export default function AddSongToPlaylist({ playlistId, placeholder, addLabel, a
     const addSong = async (songId: number) => {
         setAdding(songId);
         try {
-            const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs`, {
+            const res = await apiFetch(`/playlists/${playlistId}/songs`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${session.apiToken}`,
-                },
-                body: JSON.stringify({ song_id: songId }),
+                token: session.apiToken,
+                json: { song_id: songId },
             });
             if (res.ok) {
                 setPendingIds(prev => [...prev, songId]);

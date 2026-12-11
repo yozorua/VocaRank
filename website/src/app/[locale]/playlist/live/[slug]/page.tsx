@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
 import LiveDetailClient from './LiveDetailClient';
 import type { Metadata } from 'next';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
@@ -26,11 +26,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     }
 }
 
-const API = INTERNAL_API_URL;
 
 async function fetchLive(slug: string) {
     try {
-        const res = await fetch(`${API}/official-lives/${slug}`, { cache: 'no-store' });
+        const res = await apiFetch(`/official-lives/${slug}`, { cache: 'no-store' });
         if (!res.ok) return null;
         return res.json();
     } catch {
@@ -40,7 +39,7 @@ async function fetchLive(slug: string) {
 
 async function fetchLivePlaylists(slug: string) {
     try {
-        const res = await fetch(`${API}/official-lives/${slug}/playlists`, { cache: 'no-store' });
+        const res = await apiFetch(`/official-lives/${slug}/playlists`, { cache: 'no-store' });
         if (!res.ok) return [];
         return res.json();
     } catch {

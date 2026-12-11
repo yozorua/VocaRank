@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import PlaylistCard from '@/components/playlist/PlaylistCard';
 import OfficialLiveForm from '@/components/playlist/OfficialLiveForm';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import type { PlaylistSummary } from '@/types';
 
 type Props = {
@@ -67,20 +67,12 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
 
     const saveOrder = async (ids: number[]) => {
         if (!apiToken) return;
-        await fetch(`${API_BASE_URL}/official-lives/${liveId}/reorder`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiToken}` },
-            body: JSON.stringify({ playlist_ids: ids }),
-        });
+        await apiFetch(`/official-lives/${liveId}/reorder`, { method: 'POST', token: apiToken, json: { playlist_ids: ids } });
     };
 
     const handleUnassign = async (playlist: PlaylistSummary) => {
         if (!apiToken) return;
-        const res = await fetch(`${API_BASE_URL}/playlists/${playlist.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiToken}` },
-            body: JSON.stringify({ live_id: 0 }),
-        });
+        const res = await apiFetch(`/playlists/${playlist.id}`, { method: 'PATCH', token: apiToken, json: { live_id: 0 } });
         if (res.ok) {
             setPlaylists(prev => prev.filter(p => p.id !== playlist.id));
         }
@@ -90,7 +82,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
         if (!q.trim()) { setAssignResults([]); return; }
         setAssignLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/playlists?query=${encodeURIComponent(q)}&per_page=20`);
+            const res = await apiFetch(`/playlists?query=${encodeURIComponent(q)}&per_page=20`);
             if (res.ok) {
                 const data: PlaylistSummary[] = await res.json();
                 const assignedIds = new Set(playlists.map(p => p.id));
@@ -103,11 +95,7 @@ export default function LiveDetailClient({ slug, liveId, initialPlaylists, isAdm
 
     const handleAssign = async (playlist: PlaylistSummary) => {
         if (!apiToken) return;
-        const res = await fetch(`${API_BASE_URL}/playlists/${playlist.id}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiToken}` },
-            body: JSON.stringify({ live_id: liveId }),
-        });
+        const res = await apiFetch(`/playlists/${playlist.id}`, { method: 'PATCH', token: apiToken, json: { live_id: liveId } });
         if (res.ok) {
             setPlaylists(prev => [...prev, { ...playlist, live_id: liveId }]);
             setAssignResults(prev => prev.filter(p => p.id !== playlist.id));
@@ -229,7 +217,7 @@ function EditLiveWrapper({ slug, onClose, onSaved }: { slug: string; onClose: ()
     const [loaded, setLoaded] = useState(false);
 
     if (!loaded) {
-        fetch(`${API_BASE_URL}/official-lives/${slug}`)
+        apiFetch(`/official-lives/${slug}`)
             .then(r => r.json())
             .then(data => { setLive(data); setLoaded(true); })
             .catch(() => setLoaded(true));

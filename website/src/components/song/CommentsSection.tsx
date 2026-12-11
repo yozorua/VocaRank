@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 interface CommentUser {
     id: number;
@@ -36,7 +36,7 @@ export default function CommentsSection({ songId }: { songId: number }) {
     const fetchComments = async () => {
         setIsLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/songs/${songId}/comments`);
+            const res = await apiFetch(`/songs/${songId}/comments`);
             if (res.ok) {
                 const data = await res.json();
                 setComments(data);
@@ -52,15 +52,10 @@ export default function CommentsSection({ songId }: { songId: number }) {
         if (!newComment.trim() || !session) return;
         setIsSubmitting(true);
         try {
-            const apiToken = (session as any).apiToken;
-
-            const res = await fetch(`${API_BASE_URL}/songs/${songId}/comments`, {
+            const res = await apiFetch(`/songs/${songId}/comments`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${apiToken}`
-                },
-                body: JSON.stringify({ content: newComment.trim() })
+                token: session.apiToken,
+                json: { content: newComment.trim() },
             });
 
             if (res.ok) {
@@ -79,14 +74,7 @@ export default function CommentsSection({ songId }: { songId: number }) {
         if (!confirm(t('confirm_delete_comment', { defaultMessage: 'Are you sure you want to delete this comment?' }))) return;
 
         try {
-            const apiToken = (session as any).apiToken;
-
-            const res = await fetch(`${API_BASE_URL}/songs/${songId}/comments/${commentId}`, {
-                method: 'DELETE',
-                headers: {
-                    'Authorization': `Bearer ${apiToken}`
-                }
-            });
+            const res = await apiFetch(`/songs/${songId}/comments/${commentId}`, { method: 'DELETE', token: session?.apiToken });
 
             if (res.ok) {
                 setComments(comments.filter(c => c.id !== commentId));

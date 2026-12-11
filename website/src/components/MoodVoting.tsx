@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 const MOODS = ['joyful', 'depressed', 'love', 'chaos', 'chill', 'emotional'];
 
@@ -17,7 +17,7 @@ export default function MoodVoting({ songId, initialVotes }: { songId: number, i
     useEffect(() => {
         const checkVote = async () => {
             try {
-                const res = await fetch(`${API_BASE_URL}/votes/song/${songId}/check`);
+                const res = await apiFetch(`/votes/song/${songId}/check`);
                 if (res.ok) {
                     const data = await res.json();
                     if (data.has_voted) {
@@ -55,8 +55,7 @@ export default function MoodVoting({ songId, initialVotes }: { songId: number, i
         try {
             if (previousActive === mood) {
                 // Cancel vote
-                const url = `${API_BASE_URL}/votes/song/${songId}`;
-                const res = await fetch(url, { method: 'DELETE' });
+                const res = await apiFetch(`/votes/song/${songId}`, { method: 'DELETE' });
                 if (res.ok) {
                     const data = await res.json();
                     setVotes(data.mood_votes);
@@ -67,12 +66,7 @@ export default function MoodVoting({ songId, initialVotes }: { songId: number, i
                 }
             } else {
                 // Submit vote. The backend will seamlessly replace if a different mood was selected previously.
-                const url = `${API_BASE_URL}/votes/song/${songId}`;
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ vote_type: mood })
-                });
+                const res = await apiFetch(`/votes/song/${songId}`, { method: 'POST', json: { vote_type: mood } });
 
                 if (res.ok) {
                     const data = await res.json();

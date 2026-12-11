@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { SongRanking, Artist } from '@/types';
 import RankingTable from '@/components/RankingTable';
 import { Link } from '@/i18n/navigation';
@@ -36,15 +36,11 @@ export default function FavoritesClient() {
         setLoading(true);
         try {
             if (activeTab === 'playlists') {
-                const res = await fetch(`${API_BASE_URL}/playlists/favorites`, {
-                    headers: { 'Authorization': `Bearer ${session?.apiToken}` }
-                });
+                const res = await apiFetch('/playlists/favorites', { token: session?.apiToken });
                 if (res.ok) setPlaylists(await res.json());
             } else {
                 const endpoint = activeTab === 'songs' ? 'songs' : 'artists';
-                const res = await fetch(`${API_BASE_URL}/favorites/${endpoint}`, {
-                    headers: { 'Authorization': `Bearer ${session?.apiToken}` }
-                });
+                const res = await apiFetch(`/favorites/${endpoint}`, { token: session?.apiToken });
                 if (res.ok) {
                     const data = await res.json();
                     if (activeTab === 'songs') setSongs(data);

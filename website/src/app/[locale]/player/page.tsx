@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import FavoriteButton from '@/components/FavoriteButton';
 import AddToPlaylistButton from '@/components/AddToPlaylistButton';
 import { useTranslations, useLocale } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { SongRanking } from '@/types';
 import { useSession, signIn } from 'next-auth/react';
 import ThumbnailImage from '@/components/ThumbnailImage';
@@ -90,9 +90,7 @@ export default function PlayerPage() {
             isLoadingFromUrl.current = true;
             const loadPlaylist = async () => {
                 try {
-                    const apiToken = (session as any)?.apiToken;
-                    const headers: HeadersInit = apiToken ? { Authorization: `Bearer ${apiToken}` } : {};
-                    const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}`, { headers });
+                    const res = await apiFetch(`/playlists/${playlistId}`, { token: session?.apiToken });
                     if (!res.ok) {
                         console.warn(`[Player] Could not load playlist ${playlistId}: HTTP ${res.status}`);
                         return;
@@ -149,7 +147,7 @@ export default function PlayerPage() {
                 try {
                     // Single batch request — avoids N parallel fetches which caused random timeouts/drops
                     const ids = listIds.split(',').filter(x => x.trim()).slice(0, 50).join(',');
-                    const res = await fetch(`${API_BASE_URL}/songs/batch?ids=${encodeURIComponent(ids)}`);
+                    const res = await apiFetch(`/songs/batch?ids=${encodeURIComponent(ids)}`);
                     if (!res.ok) return;
                     const songs: SongRanking[] = await res.json();
                     const validSongs = songs.filter(s => !!(s.youtube_id || s.niconico_id));
@@ -773,7 +771,7 @@ export default function PlayerPage() {
                                         setQueueSearchLoading(true);
                                         queueSearchTimeout.current = setTimeout(async () => {
                                             try {
-                                                const res = await fetch(`${API_BASE_URL}/songs/search?query=${encodeURIComponent(val)}&limit=5`);
+                                                const res = await apiFetch(`/songs/search?query=${encodeURIComponent(val)}&limit=5`);
                                                 if (res.ok) setQueueSearchResults(await res.json());
                                             } catch { }
                                             setQueueSearchLoading(false);

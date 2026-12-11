@@ -85,7 +85,7 @@ export default function IntroductionSection({
     const [translatingJa, setTranslatingJa] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const isEditor = (session as any)?.isEditor || (session as any)?.isAdmin;
+    const isEditor = session?.isEditor || session?.isAdmin;
 
     const displayIntro =
         locale === 'ja' ? introJa :
@@ -133,9 +133,9 @@ export default function IntroductionSection({
             setIntroZh(draftZh);
             setIntroEn(draftEn);
             setIntroJa(draftJa);
-            if (session?.user) {
+            if (session?.user && session.userId !== undefined) {
                 setEditor({
-                    id: (session as any).userId,
+                    id: session.userId,
                     name: session.user.name ?? null,
                     picture_url: session.user.image ?? null,
                 });

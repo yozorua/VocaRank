@@ -18,13 +18,12 @@ import { Link } from '@/i18n/navigation';
 import PlaylistSearchSection from '@/components/playlist/PlaylistSearchSection';
 import OfficialLivesSection from '@/components/playlist/OfficialLivesSection';
 import CollapsiblePlaylistSection from '@/components/playlist/CollapsiblePlaylistSection';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 
-const API = INTERNAL_API_URL;
 
 async function fetchPublicPlaylists() {
     try {
-        const res = await fetch(`${API}/playlists?per_page=10`, { cache: 'no-store' });
+        const res = await apiFetch(`/playlists?per_page=10`, { cache: 'no-store' });
         if (!res.ok) return [];
         return res.json();
     } catch {
@@ -34,7 +33,7 @@ async function fetchPublicPlaylists() {
 
 async function fetchPublicPlaylistCount() {
     try {
-        const res = await fetch(`${API}/playlists/count`, { cache: 'no-store' });
+        const res = await apiFetch(`/playlists/count`, { cache: 'no-store' });
         if (!res.ok) return 0;
         const data = await res.json();
         return data.total as number;
@@ -45,10 +44,7 @@ async function fetchPublicPlaylistCount() {
 
 async function fetchMyPlaylists(token: string) {
     try {
-        const res = await fetch(`${API}/playlists/mine`, {
-            cache: 'no-store',
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch('/playlists/mine', { cache: 'no-store', token });
         if (!res.ok) return [];
         return res.json();
     } catch {
@@ -58,10 +54,7 @@ async function fetchMyPlaylists(token: string) {
 
 async function fetchFavoritePlaylists(token: string) {
     try {
-        const res = await fetch(`${API}/playlists/favorites`, {
-            cache: 'no-store',
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await apiFetch('/playlists/favorites', { cache: 'no-store', token });
         if (!res.ok) return [];
         return res.json();
     } catch {
@@ -71,7 +64,7 @@ async function fetchFavoritePlaylists(token: string) {
 
 async function fetchOfficialLives() {
     try {
-        const res = await fetch(`${API}/official-lives`, { cache: 'no-store' });
+        const res = await apiFetch(`/official-lives`, { cache: 'no-store' });
         if (!res.ok) return [];
         return res.json();
     } catch {

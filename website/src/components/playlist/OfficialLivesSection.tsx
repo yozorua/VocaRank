@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { OfficialLive } from '@/types';
 import OfficialLiveCard from '@/components/playlist/OfficialLiveCard';
 import OfficialLiveForm from '@/components/playlist/OfficialLiveForm';
@@ -28,11 +28,7 @@ export default function OfficialLivesSection({ initialLives }: Props) {
 
     const handleDelete = async (live: OfficialLive) => {
         if (!confirm(t('live_delete_confirm', { name: live.name }))) return;
-        const token = session?.apiToken;
-        await fetch(`${API_BASE_URL}/official-lives/${live.id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${token}` },
-        });
+        await apiFetch(`/official-lives/${live.id}`, { method: 'DELETE', token: session?.apiToken });
         setLives(prev => prev.filter(l => l.id !== live.id));
     };
 

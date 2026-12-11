@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ThumbnailImage from '@/components/ThumbnailImage';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { Link } from '@/i18n/navigation';
 import { getSongTitle } from '@/lib/format';
 import SongTypeBadge from '@/components/SongTypeBadge';
@@ -79,18 +79,10 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
         };
     }, []);
 
-    const authHeaders = {
-        Authorization: `Bearer ${apiToken}`,
-        'Content-Type': 'application/json',
-    };
-
     const removeSong = useCallback(async (songId: number) => {
         setRemoving(songId);
         try {
-            const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs/${songId}`, {
-                method: 'DELETE',
-                headers: authHeaders,
-            });
+            const res = await apiFetch(`/playlists/${playlistId}/songs/${songId}`, { method: 'DELETE', token: apiToken });
             if (res.ok) {
                 setSongs(prev => prev.filter(s => s.song_id !== songId));
                 router.refresh();
@@ -102,10 +94,10 @@ export default function PlaylistSongList({ songs: initialSongs, playlistId, apiT
 
     const saveOrder = useCallback(async (ordered: PlaylistSong[]) => {
         try {
-            await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs/reorder`, {
+            await apiFetch(`/playlists/${playlistId}/songs/reorder`, {
                 method: 'PATCH',
-                headers: authHeaders,
-                body: JSON.stringify({ song_ids: ordered.map(s => s.song_id) }),
+                token: apiToken,
+                json: { song_ids: ordered.map(s => s.song_id) },
             });
         } catch { }
     }, [playlistId, apiToken]);

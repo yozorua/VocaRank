@@ -12,10 +12,9 @@ import AddSongToPlaylist from '@/components/playlist/AddSongToPlaylist';
 import DeletePlaylistButton from '@/components/playlist/DeletePlaylistButton';
 import SharePlaylistButton from '@/components/playlist/SharePlaylistButton';
 import PlaylistSongList from '@/components/playlist/PlaylistSongList';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 import type { PlaylistSong } from '@/types';
 
-const API = INTERNAL_API_URL;
 
 type Playlist = {
     id: number;
@@ -37,9 +36,7 @@ type Playlist = {
 // so the 300-song playlist is only fetched once.
 const fetchPlaylist = cache(async (id: string, token?: string): Promise<Playlist | null> => {
     try {
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-        const res = await fetch(`${API}/playlists/${id}`, { cache: 'no-store', headers });
+        const res = await apiFetch(`/playlists/${id}`, { cache: 'no-store', token });
         if (!res.ok) return null;
         return res.json();
     } catch {
@@ -72,8 +69,8 @@ export default async function PlaylistDetailPage({ params }: { params: Promise<{
     const { id, locale } = await params;
     const t = await getTranslations('Playlist');
     const session = await getServerSession(authOptions);
-    const apiToken = (session as any)?.apiToken as string | undefined;
-    const currentUserId = (session as any)?.userId as number | undefined;
+    const apiToken = session?.apiToken;
+    const currentUserId = session?.userId;
     const playlist = await fetchPlaylist(id, apiToken);
 
     if (!playlist) notFound();
@@ -199,7 +196,7 @@ export default async function PlaylistDetailPage({ params }: { params: Promise<{
                         <PlaylistSongList
                             songs={playlist.songs}
                             playlistId={playlist.id}
-                            apiToken={(session as any)?.apiToken ?? ''}
+                            apiToken={apiToken ?? ''}
                             locale={locale}
                             isOwner={isOwner}
                         />

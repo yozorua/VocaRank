@@ -7,7 +7,7 @@ import SignupCta from '@/components/SignupCta';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import PodiumScroll from '@/components/PodiumScroll';
 import PageViewTracker from '@/components/PageViewTracker';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 import { getSongTitle } from '@/lib/format';
 import type { SongRow } from '@/types';
 
@@ -20,8 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 // ─── Data helpers ──────────────────────────────────────────────────────────────
 async function getSiteStats() {
   try {
-    const apiBase = INTERNAL_API_URL;
-    const res = await fetch(`${apiBase}/statistics/site-stats`, { next: { revalidate: 3600 } });
+    const res = await apiFetch(`/statistics/site-stats`, { next: { revalidate: 3600 } });
     if (res.ok) return await res.json();
   } catch { }
   return null;
@@ -30,9 +29,8 @@ async function getSiteStats() {
 // Podium: top 10 by TOTAL view gain
 async function getDailyTopTotal(limit = 10) {
   try {
-    const apiBase = INTERNAL_API_URL;
-    const res = await fetch(
-      `${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_total`,
+    const res = await apiFetch(
+      `/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_total`,
       { next: { revalidate: 3600 } }
     );
     if (res.ok) {
@@ -46,10 +44,9 @@ async function getDailyTopTotal(limit = 10) {
 // Today's Top Picks: random mix from daily YouTube + NicoNico top 100
 async function getDailyTopPicks(count = 12) {
   try {
-    const apiBase = INTERNAL_API_URL;
     const [ytRes, nicoRes] = await Promise.all([
-      fetch(`${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_youtube`, { next: { revalidate: 3600 } }),
-      fetch(`${apiBase}/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_niconico`, { next: { revalidate: 3600 } }),
+      apiFetch(`/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_youtube`, { next: { revalidate: 3600 } }),
+      apiFetch(`/rankings/daily?limit=100&vocaloid_only=true&sort_by=increment_niconico`, { next: { revalidate: 3600 } }),
     ]);
     const ytData: SongRow[] = ytRes.ok ? await ytRes.json() : [];
     const nicoData: SongRow[] = nicoRes.ok ? await nicoRes.json() : [];

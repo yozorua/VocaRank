@@ -1,8 +1,7 @@
 import { MetadataRoute } from 'next';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://vocarank.live';
-const API = INTERNAL_API_URL;
 const LOCALES = ['en', 'zh-TW', 'ja', 'ar', 'es'];
 
 function localeUrls(
@@ -39,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Official live pages
     let liveRoutes: MetadataRoute.Sitemap = [];
     try {
-        const res = await fetch(`${API}/official-lives`, { cache: 'no-store' });
+        const res = await apiFetch(`/official-lives`, { cache: 'no-store' });
         if (res.ok) {
             const lives: { slug: string }[] = await res.json();
             liveRoutes = lives.flatMap(live =>
@@ -60,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Public playlist pages
     let playlistRoutes: MetadataRoute.Sitemap = [];
     try {
-        const res = await fetch(`${API}/playlists?per_page=200`, { cache: 'no-store' });
+        const res = await apiFetch(`/playlists?per_page=200`, { cache: 'no-store' });
         if (res.ok) {
             const playlists: { id: number }[] = await res.json();
             playlistRoutes = playlists.flatMap(pl =>
@@ -81,8 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Top 100 songs from total ranking
     let songRoutes: MetadataRoute.Sitemap = [];
     try {
-        const res = await fetch(
-            `${API}/rankings/total?limit=100&vocaloid_only=false&sort_by=total`,
+        const res = await apiFetch(
+            `/rankings/total?limit=100&vocaloid_only=false&sort_by=total`,
             { cache: 'no-store' },
         );
         if (res.ok) {

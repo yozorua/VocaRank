@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     PieChart, Pie, Cell, Legend, AreaChart, Area,
@@ -25,10 +25,10 @@ export default function VocaloidStatsClient() {
         const fetchStats = async () => {
             try {
                 const [timeRes, distRes, engineTimeRes, ratioRangeRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/statistics/vocaloids/over-time`),
-                    fetch(`${API_BASE_URL}/statistics/vocaloids/distribution`),
-                    fetch(`${API_BASE_URL}/statistics/vocaloids/engine-over-time`),
-                    fetch(`${API_BASE_URL}/statistics/vocaloids/view-ratio-by-range`),
+                    apiFetch(`/statistics/vocaloids/over-time`),
+                    apiFetch(`/statistics/vocaloids/distribution`),
+                    apiFetch(`/statistics/vocaloids/engine-over-time`),
+                    apiFetch(`/statistics/vocaloids/view-ratio-by-range`),
                 ]);
 
                 if (timeRes.ok && distRes.ok && engineTimeRes.ok) {

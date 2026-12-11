@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { forceCollide } from 'd3-force';
 
 
@@ -82,7 +82,7 @@ export default function ArtistGraphClient({ apiEndpoint = '/artists/graph', defa
         const fetchGraph = async () => {
             try {
                 // Fetch the network graph data we compiled in the API
-                const res = await fetch(`${API_BASE_URL}${apiEndpoint}`);
+                const res = await apiFetch(apiEndpoint);
                 if (res.ok) {
                     const data = await res.json();
 

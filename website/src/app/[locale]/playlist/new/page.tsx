@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import ThumbnailImage from '@/components/ThumbnailImage';
 import { useTranslations } from 'next-intl';
 import Cropper from 'react-easy-crop';
@@ -74,7 +74,7 @@ export default function NewPlaylistPage() {
             const results: SongSearchResult[] = [];
             for (const id of ids) {
                 try {
-                    const r = await fetch(`${API_BASE_URL}/songs/${id}`);
+                    const r = await apiFetch(`/songs/${id}`);
                     if (r.ok) {
                         const data = await r.json();
                         if (data) results.push(data as SongSearchResult);
@@ -159,7 +159,7 @@ export default function NewPlaylistPage() {
         setDebounceTimer(setTimeout(async () => {
             setSearching(true);
             try {
-                const res = await fetch(`${API_BASE_URL}/songs/search?query=${encodeURIComponent(q.trim())}&limit=8&vocaloid_only=true`);
+                const res = await apiFetch(`/songs/search?query=${encodeURIComponent(q.trim())}&limit=8&vocaloid_only=true`);
                 if (res.ok) setResults(await res.json());
             } finally {
                 setSearching(false);
@@ -181,35 +181,27 @@ export default function NewPlaylistPage() {
     const handleSave = async () => {
         if (!canSave || !session) return;
         setSaving(true);
-        const token = (session as any)?.apiToken;
+        const token = session?.apiToken;
         try {
             // 1. Create playlist
-            const createRes = await fetch(`${API_BASE_URL}/playlists`, {
+            const createRes = await apiFetch('/playlists', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ title: title.trim(), description: desc, is_public: isPublic }),
+                token,
+                json: { title: title.trim(), description: desc, is_public: isPublic },
             });
             if (!createRes.ok) { setSaving(false); return; }
             const created = await createRes.json();
 
             // 2. Add songs sequentially
             for (const song of songs) {
-                await fetch(`${API_BASE_URL}/playlists/${created.id}/songs`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ song_id: song.id }),
-                });
+                await apiFetch(`/playlists/${created.id}/songs`, { method: 'POST', token, json: { song_id: song.id } });
             }
 
             // 3. Upload cover if selected
             if (coverFile) {
                 const fd = new FormData();
                 fd.append('file', coverFile);
-                await fetch(`${API_BASE_URL}/playlists/${created.id}/cover`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: fd,
-                });
+                await apiFetch(`/playlists/${created.id}/cover`, { method: 'POST', token, body: fd });
             }
 
             // 4. Redirect to detail

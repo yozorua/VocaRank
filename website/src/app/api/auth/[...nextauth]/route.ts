@@ -76,14 +76,14 @@ export const authOptions: AuthOptions = {
         async session({ session, token }) {
             // Make the API token available to the client session
             if (token && token.apiToken) {
-                session.apiToken = token.apiToken as string;
+                session.apiToken = token.apiToken;
             }
             if (token && token.userId) {
-                (session as any).userId = token.userId as number;
+                session.userId = token.userId;
             }
             if (token) {
-                (session as any).isAdmin = token.isAdmin as boolean ?? false;
-                (session as any).isEditor = token.isEditor as boolean ?? false;
+                session.isAdmin = token.isAdmin ?? false;
+                session.isEditor = token.isEditor ?? false;
             }
             // Bind VocaRank customizations
             if (token.name && session.user) session.user.name = token.name;

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 type Props = {
     playlistId: number;
@@ -25,10 +25,7 @@ export default function DeletePlaylistButton({ playlistId, ownerId, locale, labe
     const handleDelete = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${(session as any)?.apiToken}` },
-            });
+            const res = await apiFetch(`/playlists/${playlistId}`, { method: 'DELETE', token: session?.apiToken });
             if (res.ok || res.status === 204) {
                 router.push(`/${locale}/playlist`);
             }

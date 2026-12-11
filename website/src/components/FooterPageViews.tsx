@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 type Props = {
     page: string;
@@ -15,7 +15,7 @@ export default function FooterPageViews({ page, label }: Props) {
         const fetchViews = async () => {
             try {
                 // Pre-fetch current views
-                const getRes = await fetch(`${API_BASE_URL}/statistics/page-views/${page}`);
+                const getRes = await apiFetch(`/statistics/page-views/${page}`);
                 if (getRes.ok) {
                     const data = await getRes.json();
                     setViews(data.view_count);

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import PlaylistCard from '@/components/playlist/PlaylistCard';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import type { PlaylistSummary } from '@/types';
 
 type Props = {
@@ -31,14 +31,14 @@ export default function PlaylistSearchSection({ initialPlaylists, initialTotal, 
             setLoading(true);
             try {
                 const q = query.trim();
-                const baseUrl = q
-                    ? `${API_BASE_URL}/playlists?per_page=${PAGE_SIZE}&query=${encodeURIComponent(q)}`
-                    : `${API_BASE_URL}/playlists?per_page=${PAGE_SIZE}`;
-                const countUrl = q
-                    ? `${API_BASE_URL}/playlists/count?query=${encodeURIComponent(q)}`
-                    : `${API_BASE_URL}/playlists/count`;
+                const listPath = q
+                    ? `/playlists?per_page=${PAGE_SIZE}&query=${encodeURIComponent(q)}`
+                    : `/playlists?per_page=${PAGE_SIZE}`;
+                const countPath = q
+                    ? `/playlists/count?query=${encodeURIComponent(q)}`
+                    : `/playlists/count`;
 
-                const [listRes, countRes] = await Promise.all([fetch(baseUrl), fetch(countUrl)]);
+                const [listRes, countRes] = await Promise.all([apiFetch(listPath), apiFetch(countPath)]);
                 if (listRes.ok) setPlaylists(await listRes.json());
                 if (countRes.ok) {
                     const cd = await countRes.json();
@@ -59,10 +59,10 @@ export default function PlaylistSearchSection({ initialPlaylists, initialTotal, 
         try {
             const nextPage = page + 1;
             const q = query.trim();
-            const url = q
-                ? `${API_BASE_URL}/playlists?per_page=${PAGE_SIZE}&page=${nextPage}&query=${encodeURIComponent(q)}`
-                : `${API_BASE_URL}/playlists?per_page=${PAGE_SIZE}&page=${nextPage}`;
-            const res = await fetch(url);
+            const path = q
+                ? `/playlists?per_page=${PAGE_SIZE}&page=${nextPage}&query=${encodeURIComponent(q)}`
+                : `/playlists?per_page=${PAGE_SIZE}&page=${nextPage}`;
+            const res = await apiFetch(path);
             if (res.ok) {
                 const more: PlaylistSummary[] = await res.json();
                 setPlaylists(prev => [...prev, ...more]);

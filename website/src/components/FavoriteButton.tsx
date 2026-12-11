@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useSession, signIn } from 'next-auth/react';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { useLocale } from 'next-intl';
 
 interface FavoriteButtonProps {
@@ -27,9 +27,7 @@ export default function FavoriteButton({ id, type, initialState = false, variant
 
         const checkStatus = async () => {
             try {
-                const res = await fetch(`${API_BASE_URL}/favorites/${type}/${id}/check`, {
-                    headers: { 'Authorization': `Bearer ${session.apiToken}` }
-                });
+                const res = await apiFetch(`/favorites/${type}/${id}/check`, { token: session.apiToken });
                 if (res.ok) {
                     const data = await res.json();
                     setIsFavorite(data.is_favorite);
@@ -47,10 +45,7 @@ export default function FavoriteButton({ id, type, initialState = false, variant
                     if (parsed.type === type && parsed.id === id) {
                         localStorage.removeItem('pendingFavorite');
                         // Execute POST request to favorite immediately after login redirect
-                        const res = await fetch(`${API_BASE_URL}/favorites/${type}/${id}`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${session.apiToken}` }
-                        });
+                        const res = await apiFetch(`/favorites/${type}/${id}`, { method: 'POST', token: session.apiToken });
                         if (res.ok) {
                             const data = await res.json();
                             setIsFavorite(data.is_favorite);
@@ -85,15 +80,8 @@ export default function FavoriteButton({ id, type, initialState = false, variant
         setIsLoading(true);
 
         const method = isFavorite ? 'DELETE' : 'POST';
-        const url = `${API_BASE_URL}/favorites/${type}/${id}`;
-
         try {
-            const res = await fetch(url, {
-                method,
-                headers: {
-                    'Authorization': `Bearer ${session.apiToken}`
-                }
-            });
+            const res = await apiFetch(`/favorites/${type}/${id}`, { method, token: session.apiToken });
             if (res.ok) {
                 const data = await res.json();
                 setIsFavorite(data.is_favorite);

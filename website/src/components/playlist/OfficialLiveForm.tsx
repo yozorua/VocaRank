@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import { OfficialLive } from '@/types';
 import Cropper, { Area } from 'react-easy-crop';
 import { COVER_IMAGE_TYPES, MAX_IMAGE_BYTES, cropImage, normalizeOrientation, readFileAsDataURL } from '@/lib/imageCrop';
@@ -110,16 +110,10 @@ export default function OfficialLiveForm({ existingLive, onClose, onSaved }: Pro
         setLoading(true);
         setError(null);
         const token = session?.apiToken;
-        const url = existingLive
-            ? `${API_BASE_URL}/official-lives/${existingLive.id}`
-            : `${API_BASE_URL}/official-lives`;
+        const path = existingLive ? `/official-lives/${existingLive.id}` : '/official-lives';
         const method = existingLive ? 'PATCH' : 'POST';
         try {
-            const res = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ name, slug, description: desc, display_order: order }),
-            });
+            const res = await apiFetch(path, { method, token, json: { name, slug, description: desc, display_order: order } });
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
                 setError(data.detail ?? t('live_save_error'));
@@ -131,16 +125,9 @@ export default function OfficialLiveForm({ existingLive, onClose, onSaved }: Pro
             if (coverFile) {
                 const fd = new FormData();
                 fd.append('file', coverFile);
-                await fetch(`${API_BASE_URL}/official-lives/${liveId}/cover`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: fd,
-                });
+                await apiFetch(`/official-lives/${liveId}/cover`, { method: 'POST', token, body: fd });
             } else if (removeCover && existingLive) {
-                await fetch(`${API_BASE_URL}/official-lives/${liveId}/cover`, {
-                    method: 'DELETE',
-                    headers: { Authorization: `Bearer ${token}` },
-                });
+                await apiFetch(`/official-lives/${liveId}/cover`, { method: 'DELETE', token });
             }
 
             onSaved();

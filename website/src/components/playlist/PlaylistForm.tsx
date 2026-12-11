@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 import Cropper from 'react-easy-crop';
 import { COVER_IMAGE_TYPES, MAX_IMAGE_BYTES, cropImage, normalizeOrientation, readFileAsDataURL } from '@/lib/imageCrop';
 
@@ -141,17 +141,11 @@ export default function PlaylistForm({ locale, existingPlaylist, t, iconOnly }: 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-        const token = (session as any)?.apiToken;
-        const url = existingPlaylist
-            ? `${API_BASE_URL}/playlists/${existingPlaylist.id}`
-            : `${API_BASE_URL}/playlists`;
+        const token = session?.apiToken;
+        const path = existingPlaylist ? `/playlists/${existingPlaylist.id}` : '/playlists';
         const method = existingPlaylist ? 'PATCH' : 'POST';
         try {
-            const res = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ title, description: desc, is_public: isPublic }),
-            });
+            const res = await apiFetch(path, { method, token, json: { title, description: desc, is_public: isPublic } });
             if (res.ok) {
                 const saved = await res.json();
                 const playlistId = existingPlaylist ? existingPlaylist.id : saved.id;
@@ -159,16 +153,9 @@ export default function PlaylistForm({ locale, existingPlaylist, t, iconOnly }: 
                 if (coverFile && playlistId) {
                     const fd = new FormData();
                     fd.append('file', coverFile);
-                    await fetch(`${API_BASE_URL}/playlists/${playlistId}/cover`, {
-                        method: 'POST',
-                        headers: { Authorization: `Bearer ${token}` },
-                        body: fd,
-                    });
+                    await apiFetch(`/playlists/${playlistId}/cover`, { method: 'POST', token, body: fd });
                 } else if (removeCover && existingPlaylist) {
-                    await fetch(`${API_BASE_URL}/playlists/${existingPlaylist.id}/cover`, {
-                        method: 'DELETE',
-                        headers: { Authorization: `Bearer ${token}` },
-                    });
+                    await apiFetch(`/playlists/${existingPlaylist.id}/cover`, { method: 'DELETE', token });
                 }
 
                 setOpen(false);

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSession } from 'next-auth/react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 type Playlist = {
     id: number;
@@ -76,10 +76,10 @@ export default function AddToPlaylistButton({ songId, variant = 'button' }: Prop
         if (!session?.apiToken) return;
         setLoading(true);
         try {
-            const headers = { Authorization: `Bearer ${session.apiToken}` };
+            const token = session.apiToken;
             const [listRes, checkRes] = await Promise.all([
-                fetch(`${API_BASE_URL}/playlists/mine`, { headers }),
-                fetch(`${API_BASE_URL}/playlists/mine/song-check?song_id=${songId}`, { headers }),
+                apiFetch('/playlists/mine', { token }),
+                apiFetch(`/playlists/mine/song-check?song_id=${songId}`, { token }),
             ]);
             if (listRes.ok) {
                 const data: Array<{ id: number; title: string; song_count: number }> = await listRes.json();
@@ -108,10 +108,7 @@ export default function AddToPlaylistButton({ songId, variant = 'button' }: Prop
         setBusy(playlistId);
         try {
             if (isAdded) {
-                const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs/${songId}`, {
-                    method: 'DELETE',
-                    headers: { Authorization: `Bearer ${session.apiToken}` },
-                });
+                const res = await apiFetch(`/playlists/${playlistId}/songs/${songId}`, { method: 'DELETE', token: session.apiToken });
                 if (res.ok) {
                     setAddedIds(prev => { const s = new Set(prev); s.delete(playlistId); return s; });
                     setPlaylists(prev => prev.map(pl =>
@@ -119,13 +116,10 @@ export default function AddToPlaylistButton({ songId, variant = 'button' }: Prop
                     ));
                 }
             } else {
-                const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}/songs`, {
+                const res = await apiFetch(`/playlists/${playlistId}/songs`, {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${session.apiToken}`,
-                    },
-                    body: JSON.stringify({ song_id: songId }),
+                    token: session.apiToken,
+                    json: { song_id: songId },
                 });
                 if (res.ok) {
                     setAddedIds(prev => new Set([...prev, playlistId]));

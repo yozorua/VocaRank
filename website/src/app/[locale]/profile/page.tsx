@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Image from "next/image";
-import { fetcher, API_BASE_URL } from "@/lib/api";
+import { fetcher, apiFetch } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 import Cropper from "react-easy-crop";
 import { cropImage } from '@/lib/imageCrop';
@@ -180,14 +180,8 @@ export default function ProfilePage() {
             const formData = new FormData();
             formData.append("file", blob, "avatar.jpg");
 
-            // Direct fetch to bypass 'Content-Type: application/json' embedded in fetcher()
-            const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${(session as any)?.apiToken}`
-                },
-                body: formData
-            });
+            // apiFetch, not fetcher: fetcher always sends Content-Type: application/json
+            const res = await apiFetch('/auth/avatar', { method: 'POST', token: session?.apiToken, body: formData });
 
             if (!res.ok) {
                 const errText = await res.text();

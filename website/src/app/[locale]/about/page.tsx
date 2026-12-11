@@ -3,18 +3,17 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import type { Metadata } from 'next';
 import AboutClient from './AboutClient';
-import { INTERNAL_API_URL } from '@/lib/serverApi';
+import { apiFetch } from '@/lib/api';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations('About');
     return { title: t('title') };
 }
 
-const API = INTERNAL_API_URL;
 
 async function fetchJSON(path: string, fallback: unknown) {
     try {
-        const res = await fetch(`${API}${path}`, { cache: 'no-store' });
+        const res = await apiFetch(path, { cache: 'no-store' });
         if (!res.ok) return fallback;
         return res.json();
     } catch {

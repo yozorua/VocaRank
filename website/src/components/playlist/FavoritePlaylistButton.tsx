@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { API_BASE_URL } from '@/lib/api';
+import { apiFetch } from '@/lib/api';
 
 type Props = {
     playlistId: number;
@@ -22,10 +22,7 @@ export default function FavoritePlaylistButton({ playlistId, initialFavorited, i
     const toggle = async () => {
         setLoading(true);
         try {
-            const res = await fetch(`${API_BASE_URL}/playlists/${playlistId}/favorite`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${(session as any)?.apiToken}` },
-            });
+            const res = await apiFetch(`/playlists/${playlistId}/favorite`, { method: 'POST', token: session?.apiToken });
             if (res.ok) {
                 const data = await res.json();
                 setFavorited(data.is_favorited);

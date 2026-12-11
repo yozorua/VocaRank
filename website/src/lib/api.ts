@@ -11,26 +11,36 @@ const getBaseUrl = () => {
 export const API_BASE_URL = getBaseUrl();
 
 
+type ApiInit = RequestInit & {
+    /** API token from the NextAuth session (session.apiToken); sent as a Bearer token. */
+    token?: string | null;
+    /** Request body to send as JSON (sets Content-Type). Use body for FormData. */
+    json?: unknown;
+};
+
+/**
+ * fetch() against the FastAPI backend: prefixes API_BASE_URL, adds the Authorization
+ * header when a token is given and encodes `json`. Returns the Response unchanged, so
+ * callers check res.ok themselves. Works on the server too (API_BASE_URL is then the
+ * internal URL); pass Next.js options such as cache or next.revalidate as usual.
+ */
+export const apiFetch = (path: string, { token, json, headers, ...init }: ApiInit = {}): Promise<Response> => {
+    const h = new Headers(headers);
+    if (token) h.set('Authorization', `Bearer ${token}`);
+    if (json !== undefined) {
+        h.set('Content-Type', 'application/json');
+        init.body = JSON.stringify(json);
+    }
+    return fetch(`${API_BASE_URL}${path}`, { ...init, headers: h });
+};
+
+/** apiFetch with the current session's token (looked up in the browser), throwing on an error status. */
 export const fetcher = async (url: string, options: RequestInit = {}) => {
-    // Attempt to get the NextAuth session to attach our custom API token
-    let token = undefined;
-    if (typeof window !== 'undefined') {
-        const session = await getSession();
-        token = session?.apiToken;
-    }
-
-    const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...(options.headers as Record<string, string> || {}),
-    };
-
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const res = await fetch(`${API_BASE_URL}${url}`, {
+    const token = typeof window !== 'undefined' ? (await getSession())?.apiToken : undefined;
+    const res = await apiFetch(url, {
         ...options,
-        headers,
+        token,
+        headers: { 'Content-Type': 'application/json', ...(options.headers as Record<string, string> || {}) },
     });
 
     if (!res.ok) {
