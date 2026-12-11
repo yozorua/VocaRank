@@ -60,23 +60,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         console.error('[sitemap] failed to fetch official-lives:', e);
     }
 
-    // Public playlist pages
+    // Public playlist pages (the API returns at most 100 per page)
     let playlistRoutes: MetadataRoute.Sitemap = [];
     try {
-        const res = await apiFetch(`/playlists?per_page=200`, { cache: 'no-store' });
-        if (res.ok) {
-            const playlists: { id: number }[] = await res.json();
-            playlistRoutes = playlists.flatMap(pl =>
-                LOCALES.map(locale => ({
-                    url: `${BASE_URL}/${locale}/playlist/${pl.id}`,
-                    lastModified: new Date(),
-                    changeFrequency: 'weekly' as const,
-                    priority: 0.6,
-                }))
-            );
-        } else {
-            console.error(`[sitemap] playlists API returned ${res.status}`);
+        const PER_PAGE = 100;
+        const playlists: { id: number }[] = [];
+        for (let page = 1; page <= 10; page++) {
+            const res = await apiFetch(`/playlists?per_page=${PER_PAGE}&page=${page}`, { cache: 'no-store' });
+            if (!res.ok) {
+                console.error(`[sitemap] playlists API returned ${res.status}`);
+                break;
+            }
+            const batch: { id: number }[] = await res.json();
+            playlists.push(...batch);
+            if (batch.length < PER_PAGE) break;
         }
+        playlistRoutes = playlists.flatMap(pl =>
+            LOCALES.map(locale => ({
+                url: `${BASE_URL}/${locale}/playlist/${pl.id}`,
+                lastModified: new Date(),
+                changeFrequency: 'weekly' as const,
+                priority: 0.6,
+            }))
+        );
     } catch (e) {
         console.error('[sitemap] failed to fetch playlists:', e);
     }
